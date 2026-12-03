@@ -137,9 +137,13 @@ repo_path() {
 }
 scratch() {
 	[ -z "$tmpd" ] || return 0
-	tmpd=$(mktemp -d) && tmpd=$(cd "$tmpd" && pwd -P) || die "could not make a temporary directory"
-	[ -z "$root" ] || case "$tmpd/" in
-	"$root"/*) die "TMPDIR is inside the repository ($root)" "" "set TMPDIR to a folder outside it" ;;
+	# An explicit template, since BSD mktemp without one can ignore TMPDIR; both sides physical.
+	local real
+	tmpd=$(mktemp -d "${TMPDIR:-/tmp}/bottega.XXXXXX") && tmpd=$(cd "$tmpd" && pwd -P) || die "could not make a temporary directory"
+	[ -n "$root" ] || return 0
+	real=$(cd "$root" && pwd -P) || real=$root
+	case "$tmpd/" in
+	"$real"/*) rmdir "$tmpd"; tmpd=""; die "TMPDIR is inside the repository ($root)" "" "set TMPDIR to a folder outside it" ;;
 	esac
 }
 common_dir() { (cd "$1" && cd "$(git rev-parse --git-common-dir)" && pwd -P) 2>/dev/null; }

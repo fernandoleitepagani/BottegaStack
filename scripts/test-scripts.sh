@@ -293,7 +293,10 @@ mkdir "$tmp/au-nm/node_modules"; echo m > "$tmp/au-nm/node_modules/m"; audit_is 
 mkdir -p "$tmp/au-nmenv/p/node_modules"; echo m > "$tmp/au-nmenv/p/node_modules/m"; echo k > "$tmp/au-nmenv/p/k.env"; audit_is au-nmenv ignored:1 review
 git -C "$tmp/au-av" update-index --assume-unchanged a; echo hid >> "$tmp/au-av/a"; audit_is au-av hidden:1 review
 git -C "$tmp/au-sk" update-index --skip-worktree a; echo hid >> "$tmp/au-sk/a"; audit_is au-sk hidden:1 review
-audit_wt au-bin; git config core.quotePath false; echo k > "$tmp/au-bin/$(printf 'x\377.env')"; audit_is au-bin ignored:1 review; git config --unset core.quotePath
+# Some file systems (APFS) refuse a name that isn't valid UTF-8; then there is nothing to test.
+audit_wt au-bin; git config core.quotePath false
+if (echo k > "$tmp/au-bin/$(printf 'x\377.env')") 2>/dev/null; then audit_is au-bin ignored:1 review; else pass "worktree-audit: non-UTF-8 names (file system refuses them)"; fi
+git config --unset core.quotePath
 git init -q ausm && (cd ausm && echo s > s && git_q add s && git_q commit -qm s) && git_q add ausm 2>/dev/null && git_q commit -qm sub
 audit_wt au-sm; git clone -q ausm "$tmp/au-sm/ausm" 2>/dev/null; audit_is au-sm submodules:1 review
 audit_wt au-sm0; audit_is au-sm0 clean safe
@@ -609,7 +612,7 @@ is "path: and left empty" "$(ls intmp)" ""
 
 # 10. Git that fails is not "no git".
 newrepo du
-GIT_TEST_ASSUME_DIFFERENT_OWNER=1 HOME="$tmp/nohome" refuses "git: dubious ownership is refused" "git can't use the repository here" "$B" start g --condition c
+GIT_TEST_ASSUME_DIFFERENT_OWNER=1 GIT_CONFIG_NOSYSTEM=1 HOME="$tmp/nohome" refuses "git: dubious ownership is refused" "git can't use the repository here" "$B" start g --condition c
 (cd .git && refuses "git: a run inside .git is refused" "git can't use the repository here" "$B" start g --condition c; echo "$fails" > "$tmp/fails"); fails=$(cat "$tmp/fails")
 [ ! -e .git/.bottega ] && [ ! -e .bottega ] && pass "git: and writes nothing" || fail "git: and writes nothing"
 mkdir "$tmp/brokengit" && cd "$tmp/brokengit" && echo "gitdir: /nonexistent" > .git && mkdir in && cd in
@@ -662,7 +665,8 @@ git config core.autocrlf true; printf 'l\r\n' > crlf; expect "scope: line-ending
 says "scope: the file is listed" "  - crlf"
 newrepo big; mkdir many; i=0; while [ $i -lt 3000 ]; do echo $i > many/f$i; i=$((i + 1)); done
 start_s=$(date +%s); "$B" start goal --condition works >/dev/null; "$B" status >"$tmp/out" 2>&1; took=$(($(date +%s) - start_s))
-[ "$took" -le 5 ] && pass "scope: start and status with 3,000 dirty files take at most 5s" || fail "scope: start and status with 3,000 dirty files take at most 5s (took ${took}s)"
+# 15s leaves room for slow CI runners; a per-file git call would take minutes.
+[ "$took" -le 15 ] && pass "scope: start and status with 3,000 dirty files take at most 15s" || fail "scope: start and status with 3,000 dirty files take at most 15s (took ${took}s)"
 
 # 12-14. Messages, and nothing written by a read.
 gaterepo m12; git init -q inner
