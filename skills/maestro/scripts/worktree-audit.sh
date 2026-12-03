@@ -18,6 +18,8 @@
 #   origin/HEAD is the remote's default branch, not necessarily the branch PRs
 #   merge into; pass -b when they differ.
 set -u
+# Byte-wise matching, so a file name that isn't valid UTF-8 is still counted.
+export LC_ALL=C
 
 base=""
 sizes=1
@@ -118,14 +120,30 @@ git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r wt
 	# real signal; merge-base only catches fast-forward/rebase merges.
 	git merge-base --is-ancestor "$head" "$base" 2>/dev/null && merged=YES || merged=no
 
-	# Tracked edits (wip), untracked files (scratch), and ignored run state (.bottega/)
-	# are all lost when the worktree is removed, so each one keeps it out of `safe`.
-	if porcelain=$(git -C "$wt" status --porcelain 2>/dev/null); then
-		n_wip=$(printf '%s\n' "$porcelain" | grep -v '^??' | grep -c .)
+	# Tracked edits (wip), untracked files (scratch), ignored files, run state (.bottega/) and
+	# edits git status hides (assume-unchanged, skip-worktree) and checked-out submodules are all lost when the worktree
+	# is removed, so each one keeps it out of `safe`. Dependency and cache folders don't count.
+	if porcelain=$(git -C "$wt" -c core.fsmonitor=false status --porcelain -unormal --ignored --ignore-submodules=none 2>/dev/null) \
+		&& tags=$(git -C "$wt" ls-files -v 2>/dev/null); then
+		n_wip=$(printf '%s\n' "$porcelain" | grep -v -e '^??' -e '^!!' | grep -c .)
 		n_new=$(printf '%s\n' "$porcelain" | grep -c '^??')
+		n_ign=$(printf '%s\n' "$porcelain" | grep '^!!' \
+			| grep -cvE '^!! "?(\.bottega|(.*/)?(node_modules|__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache))/"?$')
+		n_hid=$(printf '%s\n' "$tags" | grep -c '^[a-z] ')
+		[ "$(git -C "$wt" config --bool core.sparseCheckout 2>/dev/null)" = true ] \
+			|| n_hid=$((n_hid + $(printf '%s\n' "$tags" | grep -c '^S ')))
 		dirty=""
 		[ "$n_wip" -gt 0 ] && dirty="wip:$n_wip"
 		[ "$n_new" -gt 0 ] && dirty="${dirty:+$dirty,}scratch:$n_new"
+		[ "$n_ign" -gt 0 ] && dirty="${dirty:+$dirty,}ignored:$n_ign"
+		[ "$n_hid" -gt 0 ] && dirty="${dirty:+$dirty,}hidden:$n_hid"
+		# A checked-out submodule can hold commits, stashes and ignored files that status above
+		# doesn't see, so one never counts as safe.
+		n_sub=0
+		while IFS= read -r -d '' entry; do
+			case "$entry" in 160000\ *) [ -e "$wt/${entry#*$'\t'}/.git" ] && n_sub=$((n_sub + 1)) ;; esac
+		done < <(git -C "$wt" ls-files -s -z 2>/dev/null)
+		[ "$n_sub" -gt 0 ] && dirty="${dirty:+$dirty,}submodules:$n_sub"
 		if [ -d "$wt/.bottega" ] && find "$wt/.bottega" -mindepth 1 -maxdepth 1 ! -name '.gitignore' 2>/dev/null | grep -q .; then
 			dirty="${dirty:+$dirty,}bottega-state"
 		fi

@@ -1,85 +1,169 @@
 #!/usr/bin/env bash
-# Deterministic CLI wrapper for Bottega. Collapses multi-turn verification and
-# ledger boilerplate into single calls with compact stdout (raw logs go to
-# .bottega/last-verify.log). Bash 3.2 compatible, no jq.
+# Bottega's one command line: opens a run, records checks and reviews, decides the gate,
+# and ships. Bash 3.2 compatible, no jq.
 #
-# Usage:
-#   bottega start "<goal>" [--risk normal|high] --condition "<c>" [...]
-#   bottega verify --check "<cmd>" [--check ...] [gate-check.sh args...]
+#   bottega start "<goal>" --condition "<c>" [--condition ...] [--risk normal|high] [--expect "<path>"]
+#   bottega status
+#   bottega verify [--check "<cmd>"]... [--expect "<path>"]... [--proof cN=PASS "<evidence>"]...
+#   bottega review PASS|FAIL "<reviewer>" "<findings>" [--tree <tree>]
+#   bottega abandon "<reason>" | --reset "user: <their words>"
 #   bottega log <logfile> <phase> <decision> <why> <evidence> <result>
-#   bottega ship --draft|--ready --title "<title>" --body "<body>"
+#   bottega ship --draft|--ready --title "<title>" [--body "<body>"]
 #   bottega pr watch <pr> [--timeout <seconds>] [--once]
 #   bottega pr merge <pr>
 #   bottega worktree audit [worktree-audit.sh args...]
+#
+# bottega <command> --help explains one command.
 set -euo pipefail
+unset CDPATH GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+self="$0"
+while [ -L "$self" ]; do
+	link="$(readlink "$self")"
+	case "$link" in /*) self="$link" ;; *) self="$(dirname "$self")/$link" ;; esac
+done
+SCRIPT_DIR="$(cd "$(dirname "$self")" && pwd -P)"
 GATE="$SCRIPT_DIR/gate-check.sh"
 LOG="$SCRIPT_DIR/log.sh"
 WT_AUDIT="$SCRIPT_DIR/worktree-audit.sh"
+CLI="$(printf '%q' "$SCRIPT_DIR/bottega")"
 
 usage() {
-	sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
-	exit "${1:-0}"
+	sed -n '2,/^set -euo/p' "$SCRIPT_DIR/bottega" | sed '$d; s/^# \{0,1\}//'
 }
+
+help_for() {
+	case "$1" in
+	start) cat <<'EOF'
+bottega start "<goal>" --condition "<c>" [--condition ...] [--risk normal|high] [--expect "<path>"]
+
+Open the run before any edit: it snapshots the tree and numbers the conditions c1, c2, ...
+With several --risk, the highest wins. A run that is still open is refused; finish it or use bottega abandon. After an approval,
+uncommitted edits made since it are in the new run's scope.
+EOF
+		;;
+	status) cat <<'EOF'
+bottega status
+
+Show the open run, what is missing, and the next command. Changes nothing.
+Exit 0: APPROVE allowed. 1: ESCALATE. 2: a step is missing.
+EOF
+		;;
+	verify) cat <<'EOF'
+bottega verify [options]
+
+  --check "<cmd>"                 a test, lint or repro command (one line), run from the repo root
+                                  with no stdin. Later calls rerun it when files changed, so name
+                                  it once.
+  --drop-check "<cmd>" "<why>"    stop requiring a mistyped or obsolete check (shown at the gate)
+  --expect "<path, glob, dir/>"   a file the change is meant to touch, relative to the repo root
+  --proof cN=RESULT "<evidence>"  RESULT is PASS, FAIL, INCONCLUSIVE or WAIVED; WAIVED evidence
+                                  is "user: <their words>"
+  --condition "<c>"               a condition found late; it gets the next number
+  --risk high                     raise the risk (it never drops)
+
+Example: bottega verify --check "npm test" --expect src/ --proof c1=PASS "npm test: 12 passed"
+Exit 0: APPROVE allowed. 1: ESCALATE (a FAIL or INCONCLUSIVE proof, or a FAIL review).
+2: a check failed or a step is missing.
+EOF
+		;;
+	review) cat <<'EOF'
+bottega review PASS|FAIL "<reviewer>" "<findings>" [--tree <tree>]
+
+Record a fresh reviewer's verdict on the current tree. At high risk this is the crossfire
+verdict. Any later edit makes it stale. --tree (printed by bottega status before the review)
+refuses the verdict if files changed while the reviewer was reading.
+EOF
+		;;
+	abandon) cat <<'EOF'
+bottega abandon "<reason>"
+bottega abandon --reset "user: <their words>"
+
+Close an unfinished run. Its remaining edits and risk carry into the next run. --reset drops
+that carry-over and needs the user's words.
+EOF
+		;;
+	log) cat <<'EOF'
+bottega log <logfile> <phase> <decision> <why> <evidence> <result>
+
+Append one row to a decision trail. A .bottega/ path is read from the repo root. The gate's own
+files are refused.
+EOF
+		;;
+	ship) cat <<'EOF'
+bottega ship --draft|--ready --title "<title>" [--body "<body>"]
+
+  --draft           push the branch and open a Draft PR
+  --ready           push it and open a Ready PR; refused when one-way-door files changed
+  --title "<t>"     the PR title
+  --body "<b>"      the PR body
+
+Needs a feature branch, a run the gate approves, every change the run made committed, and a
+remote whose push URLs all name their default branch. The user's own untouched edits stay local.
+EOF
+		;;
+	pr) cat <<'EOF'
+bottega pr watch <pr> [--timeout <seconds>] [--once]
+bottega pr merge <pr>
+
+  --timeout <seconds>  how long watch waits for checks (default 1800)
+  --once               read the PR once instead of waiting
+
+watch exits 0: green. 1: red. 2: still pending. merge squashes, and refuses anything but a
+green, clean PR.
+EOF
+		;;
+	worktree) echo 'bottega worktree audit [-b|--base <base>] [--no-sizes] [--no-transcripts] [--transcripts <dir>] [repo-path]' ;;
+	*) usage ;;
+	esac
+	exit 0
+}
+
+bad() { echo "error: $1" >&2; echo "next: $CLI $2" >&2; exit 2; }
 
 cmd_start() {
-	case "${1:-}" in ""|-*) echo "error: bottega start needs a goal first, then at least one --condition" >&2; exit 2 ;; esac
-	case " $* " in *" --condition "*) ;; *) echo "error: bottega start needs at least one --condition" >&2; exit 2 ;; esac
-	"$GATE" --start "$@"
-	mkdir -p .bottega
-	[ -e .bottega/.gitignore ] || printf '*\n' > .bottega/.gitignore
+	local args=() goal a
+	case "${1:-}" in ""|-*) bad "start needs a goal first" "start --help" ;; esac
+	goal="$1"; shift
+	while [ $# -gt 0 ]; do
+		a="$1"
+		case "$a" in
+		--condition|--risk|--expect) [ $# -ge 2 ] || bad "$a needs a value" "start --help" ;;
+		*) bad "start takes only --condition, --risk and --expect, got '$a'" "start --help" ;;
+		esac
+		args+=("$a" "$2"); shift 2
+	done
+	exec "$GATE" --start "$goal" "${args[@]+"${args[@]}"}"
 }
 
-cmd_verify() {
-	local checks=()
-	local gate_args=()
-	while [ $# -gt 0 ]; do
-		case "$1" in
-		--check)
-			[ $# -ge 2 ] || { echo "error: --check needs a command" >&2; exit 2; }
-			checks+=("$2"); shift 2 ;;
-		*)
-			gate_args+=("$1"); shift ;;
-		esac
+cmd_log() {
+	[ $# -eq 6 ] || bad "log takes 6 values, got $#" "log --help"
+	local f="$1" base link t own name hops=0
+	shift
+	base="$("$GATE" --root)" || exit 2
+	while [ "${f#./}" != "$f" ]; do f="${f#./}"; while [ "${f#/}" != "$f" ]; do f="${f#/}"; done; done
+	case "$f" in .bottega/*) f="$base/$f" ;; esac
+	t="$f"
+	while [ -L "$t" ]; do
+		hops=$((hops + 1)); [ "$hops" -le 40 ] || bad "$f is a loop of symlinks" "log --help"
+		link="$(readlink "$t")"
+		case "$link" in /*) t="$link" ;; *) t="$(dirname "$t")/$link" ;; esac
 	done
+	name="$(basename "$t" | tr '[:upper:]' '[:lower:]')"
+	for own in proofs.tsv run-start.tsv approved.tsv; do
+		if [ "$name" = "$own" ] || [ "$t" -ef "$base/.bottega/$own" ]; then
+			bad "$own is written by bottega verify and bottega review" "status"
+		fi
+	done
+	exec "$LOG" "$f" "$@"
+}
 
-	if [ "${#checks[@]}" -eq 0 ]; then
-		echo "error: bottega verify needs at least one --check (the repo's test, lint or typecheck command)" >&2
-		exit 2
-	fi
-
-	mkdir -p .bottega
-	[ -e .bottega/.gitignore ] || printf '*\n' > .bottega/.gitignore
-	local logfile=".bottega/last-verify.log"
-	: > "$logfile"
-
-	local failed=0
-	if [ "${#checks[@]}" -gt 0 ]; then
-		local c start_line
-		for c in "${checks[@]}"; do
-			printf '=== %s ===\n' "$c" >> "$logfile"
-			start_line=$(( $(wc -l < "$logfile" | tr -d ' ') + 1 ))
-			if PYTHONDONTWRITEBYTECODE=1 bash -c "$c" >> "$logfile" 2>&1; then
-				printf 'PASS  %s\n' "$c"
-			else
-				printf 'FAIL  %s (see %s)\n' "$c" "$logfile"
-				tail -n +"$start_line" "$logfile" | tail -n 15 | sed 's/^/  | /'
-				failed=1
-			fi
-		done
-	fi
-
-	if [ "$failed" -ne 0 ]; then
-		echo "bottega verify: checks failed; fix before gating" >&2
-		exit 1
-	fi
-
-	if [ "${#gate_args[@]}" -gt 0 ]; then
-		"$GATE" "${gate_args[@]}"
-	else
-		"$GATE"
-	fi
+cmd_abandon() {
+	case "${1:-}" in
+	--reset) [ $# -eq 2 ] || bad "abandon --reset needs the user's words" "abandon --help"; exec "$GATE" --reset "$2" ;;
+	""|-*) bad "abandon needs a reason" "abandon --help" ;;
+	*) [ $# -eq 1 ] || bad "quote the reason" "abandon --help"; exec "$GATE" --abandon "$1" ;;
+	esac
 }
 
 cmd_ship() {
@@ -88,25 +172,26 @@ cmd_ship() {
 		case "$1" in
 		--draft) mode="draft"; shift ;;
 		--ready) mode="ready"; shift ;;
-		--title) [ $# -ge 2 ] || { echo "error: --title needs a value" >&2; exit 2; }; title="$2"; shift 2 ;;
-		--body) [ $# -ge 2 ] || { echo "error: --body needs a value" >&2; exit 2; }; body="$2"; shift 2 ;;
-		*) echo "error: unknown ship option: $1" >&2; exit 2 ;;
+		--title) [ $# -ge 2 ] || bad "--title needs a value" "ship --help"; title="$2"; shift 2 ;;
+		--body) [ $# -ge 2 ] || bad "--body needs a value" "ship --help"; body="$2"; shift 2 ;;
+		*) bad "unknown ship option: $1" "ship --help" ;;
 		esac
 	done
-	[ -n "$mode" ] && [ -n "$title" ] || { echo "error: bottega ship needs --draft|--ready and --title" >&2; exit 2; }
+	[ -n "$mode" ] && [ -n "$title" ] || bad "bottega ship needs --draft|--ready and --title" "ship --help"
 	local root
 	root="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "error: not in a git repo" >&2; exit 1; }
 	cd "$root"
-	local branch
-	branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
-	if [ -z "$branch" ] || [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
+	local ref branch origin_head
+	ref="$(git symbolic-ref -q HEAD || true)"
+	branch="${ref#refs/heads/}"
+	origin_head="$(git symbolic-ref -q refs/remotes/origin/HEAD || true)"
+	case "$branch" in ""|main|master|"${origin_head#refs/remotes/origin/}")
 		echo "error: create a feature branch before shipping (currently on '${branch:-detached}')" >&2
-		exit 1
-	fi
+		exit 1 ;;
+	esac
 	if [ "$mode" = "ready" ]; then
-		local base="" cand origin_head=""
-		origin_head="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || true)"
-		for cand in "$origin_head" origin/main origin/master main master; do
+		local base="" cand
+		for cand in "$origin_head" refs/remotes/origin/main refs/remotes/origin/master refs/heads/main refs/heads/master; do
 			[ -n "$cand" ] || continue
 			if git rev-parse --verify --quiet "$cand" >/dev/null 2>&1; then
 				base="$cand"
@@ -117,36 +202,32 @@ cmd_ship() {
 			echo "error: cannot determine base branch for one-way-door check; --ready is blocked (use --draft / /ship stop)" >&2
 			exit 1
 		fi
-		local changed=""
-		changed="$(git diff --name-only "$base"...HEAD 2>/dev/null || true)"
-		if [ -n "$changed" ]; then
-			local owd="" f
-			owd="$(printf '%s\n' "$changed" | grep -Ei '(^|/|_|-)(data_)?migrations?(/|\.|_|-|$)|(^|/|_|-)(schema|auth|billing|payments?|security|permissions?|deploy|infra|terraform|drop|delete)(/|\.|_|-|$)|\.tf$|^\.github/workflows/' || true)"
-			while IFS= read -r f; do
-				[ -n "$f" ] || continue
-				case "$f" in
-				*.sql|*.SQL)
-					if git diff "$base"...HEAD -- "$f" 2>/dev/null | grep -Eiq '^\+.*(DROP[[:space:]]+(TABLE|DATABASE|SCHEMA|COLUMN|INDEX)|TRUNCATE[[:space:]]+TABLE|ALTER[[:space:]]+TABLE|DELETE[[:space:]]+FROM)'; then
-						owd="${owd}${owd:+
+		local owd="" f
+		owd="$(git -c core.quotePath=false diff --no-renames --name-only "$base"...HEAD 2>&1 >/dev/null)" \
+			|| { echo "error: cannot diff against ${base#refs/*/}, so --ready is blocked (use --draft / /ship stop): $owd" >&2; exit 1; }
+		owd="$(git diff --no-renames --name-only -z "$base"...HEAD | tr '\0\n' '\n?' | LC_ALL=C grep -aEi '(^|[/._-])((data_)?migrations?|migrate|schema|authz?|billing|payments?|security|permissions?|deploy|infra|terraform|drop|delete)([/._-]|$)|\.tf$|^\.github/workflows/' || true)"
+		while IFS= read -r -d '' f; do
+			if git diff --text --no-color --no-ext-diff --no-textconv "$base"...HEAD -- ":(literal)$f" | LC_ALL=C grep -aEi '^\+.*(DROP[[:space:]]+(TABLE|DATABASE|SCHEMA|COLUMN|INDEX|(MATERIALIZED[[:space:]]+)?VIEW)|TRUNCATE[[:space:]]|ALTER[[:space:]]+TABLE|DELETE[[:space:]]+FROM)' >/dev/null; then
+				owd="${owd}${owd:+
 }$f"
-					fi ;;
-				esac
-			done <<EOF_CHANGED
-$changed
-EOF_CHANGED
-			owd="$(printf '%s\n' "$owd" | grep . | sort -u || true)"
-			if [ -n "$owd" ]; then
-				echo "error: one-way-door files changed; --ready is blocked (use --draft / /ship stop):" >&2
-				printf '%s\n' "$owd" | sed 's/^/  - /' >&2
-				exit 1
 			fi
+		done < <(git diff --no-renames --name-only -z "$base"...HEAD -- ':(icase,glob)**/*.sql')
+		if [ -n "$owd" ]; then
+			echo "error: one-way-door files changed; --ready is blocked (use --draft / /ship stop):" >&2
+			printf '%s\n' "$owd" | sort -u | sed 's/^/  - /' >&2
+			exit 1
 		fi
 	fi
-	if [ -n "$(git status --porcelain 2>/dev/null || true)" ]; then
-		echo "error: working tree has uncommitted changes; commit or stash before shipping" >&2
+	local left
+	left="$("$GATE" --unshipped)" || { echo "error: final gate not passed; run bottega verify before shipping" >&2; exit 1; }
+	if [ -n "$left" ]; then
+		echo "error: the run left changes uncommitted, so the push would leave them behind; commit the run's changes:" >&2
+		printf '%s\n' "$left" | sed 's/^/  - /' >&2
 		exit 1
 	fi
-	if ! "$GATE" >/dev/null 2>&1; then
+	local gate_out
+	if ! gate_out="$("$GATE" 2>&1)"; then
+		printf '%s\n' "$gate_out" >&2
 		echo "error: final gate not passed; run bottega verify before shipping" >&2
 		exit 1
 	fi
@@ -154,7 +235,24 @@ EOF_CHANGED
 		echo "error: gh CLI is not installed or not authenticated; run 'gh auth login' before shipping" >&2
 		exit 1
 	fi
-	git push -u origin "$branch"
+	# The remote's own answer, since refs/remotes/origin/HEAD can be missing or stale.
+	# Every push URL, since a push goes to each of them.
+	local urls url default
+	urls="$(git remote get-url --push --all origin 2>/dev/null || true)"
+	[ -n "$urls" ] || urls=origin
+	while IFS= read -r url; do
+		default="$(git ls-remote --symref "$url" HEAD 2>/dev/null | awk '$1 == "ref:" && $3 == "HEAD" { print $2; exit }' || true)"
+		if [ -z "$default" ]; then
+			echo "error: can't tell the remote's default branch, so this push could land on it; check the remote 'origin' ($url)" >&2
+			exit 1
+		elif [ "$ref" = "$default" ]; then
+			echo "error: create a feature branch before shipping (currently on '$branch')" >&2
+			exit 1
+		fi
+	done <<EOF_URLS
+$urls
+EOF_URLS
+	git push -u origin "$ref:$ref"
 	if [ "$mode" = "draft" ]; then
 		gh pr create --draft --title "$title" --body "$body"
 	else
@@ -176,17 +274,22 @@ pr_state() {
 cmd_pr() {
 	local sub="${1:-}"; shift || true
 	local pr="${1:-}"
-	[ -n "$pr" ] || { echo "error: usage: bottega pr watch|merge <pr>" >&2; exit 2; }
-	shift
+	case "$sub:$pr" in
+	watch:|merge:|*:-*) bad "pr needs a PR number: bottega pr watch|merge <pr>" "pr --help" ;;
+	watch:*|merge:*) shift ;;
+	*) bad "pr takes watch or merge, got '$sub'" "pr --help" ;;
+	esac
 	command -v gh >/dev/null 2>&1 || { echo "error: gh CLI is not installed" >&2; exit 1; }
 	case "$sub" in
 	watch)
 		local timeout=1800 once=0 interval="${BOTTEGA_PR_INTERVAL:-30}"
 		while [ $# -gt 0 ]; do
 			case "$1" in
-			--timeout) [ $# -ge 2 ] || { echo "error: --timeout needs seconds" >&2; exit 2; }; timeout="$2"; shift 2 ;;
+			--timeout) [ $# -ge 2 ] || bad "--timeout needs seconds" "pr --help"
+				case "$2" in ""|*[!0-9]*) bad "--timeout needs whole seconds, got '$2'" "pr --help" ;; esac
+				timeout="$2"; shift 2 ;;
 			--once) once=1; shift ;;
-			*) echo "error: unknown pr watch option: $1" >&2; exit 2 ;;
+			*) bad "unknown pr watch option: $1" "pr --help" ;;
 			esac
 		done
 		local start now state checks merge review
@@ -210,7 +313,7 @@ EOF_STATE
 		done
 		;;
 	merge)
-		[ $# -eq 0 ] || { echo "error: bottega pr merge takes only the PR; it never passes --admin" >&2; exit 2; }
+		[ $# -eq 0 ] || bad "bottega pr merge takes only the PR; it never passes --admin" "pr --help"
 		local state checks merge review draft
 		state="$(pr_state "$pr")" || { echo "error: could not read PR $pr" >&2; exit 1; }
 		read -r checks merge review draft <<EOF_STATE
@@ -235,25 +338,37 @@ EOF_STATE
 		gh pr merge "$pr" --squash --delete-branch
 		echo "bottega: merged PR $pr"
 		;;
-	*) echo "error: usage: bottega pr watch|merge <pr>" >&2; exit 2 ;;
 	esac
 }
 
 cmd_worktree() {
-	[ "${1:-}" = "audit" ] || { echo 'error: usage: bottega worktree audit [worktree-audit.sh args...]' >&2; exit 2; }
+	[ "${1:-}" = "audit" ] || bad "worktree takes audit: bottega worktree audit [options]" "worktree --help"
 	shift
-	"$WT_AUDIT" "$@"
+	local rc=0
+	"$WT_AUDIT" "$@" || rc=$?
+	[ "$rc" -ne 2 ] || echo "next: $CLI worktree --help" >&2
+	exit "$rc"
 }
 
-[ $# -ge 1 ] || usage 2
+[ $# -ge 1 ] || { usage >&2; bad "name a command" "--help"; }
 sub="$1"; shift
+for arg in "$sub" "$@"; do
+	case "$arg" in
+	-h|--help) if [ "$sub" != log ] || [ "$arg" = "$1" ]; then help_for "$sub"; fi ;;
+	*$'\037'*) bad "an argument contains the control character \\037" "--help" ;;
+	esac
+done
 case "$sub" in
 start)    cmd_start "$@" ;;
-verify)   cmd_verify "$@" ;;
-log)      "$LOG" "$@" ;;
+status)   [ $# -eq 0 ] || bad "status takes no arguments" "status --help"; exec "$GATE" --status ;;
+verify)   exec "$GATE" --verify "$@" ;;
+review)   exec "$GATE" --review "$@" ;;
+abandon)  cmd_abandon "$@" ;;
+log)      cmd_log "$@" ;;
 ship)     cmd_ship "$@" ;;
 pr)       cmd_pr "$@" ;;
 worktree) cmd_worktree "$@" ;;
--h|--help|help) usage 0 ;;
-*) echo "error: unknown subcommand: $sub" >&2; usage 2 ;;
+help)     usage ;;
+proof)    bad "there is no 'proof' command; use bottega verify --proof c1=PASS \"<evidence>\"" "verify --help" ;;
+*) usage >&2; bad "unknown command: $sub" "--help" ;;
 esac

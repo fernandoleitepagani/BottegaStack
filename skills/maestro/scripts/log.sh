@@ -2,6 +2,8 @@
 # Append a well-formed row to a bottega TSV log: the gate's proof ledger or a decision trail.
 # Usage: log.sh <logfile> <phase> <decision> <why> <evidence> <result>
 set -euo pipefail
+unset CDPATH
+export LC_ALL=C
 
 if [ "$#" -ne 6 ]; then
 	printf 'usage: log.sh <logfile> <phase> <decision> <why> <evidence> <result>\n' >&2
@@ -36,14 +38,16 @@ fi
 ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 # Strip tabs/newlines/CR so cells stay on one line, and prefix any cell
 # whose first char a spreadsheet would parse as a formula (=, +, -, @)
-# with a single quote. The skill expects this log to be read in
+# with a single quote. A cell already quoted that way gets one more, so
+# dropping one always restores it. The skill expects this log to be read in
 # spreadsheets, so attacker-controlled evidence (PR titles, filenames,
 # generated text) must not become formula execution when a reviewer
 # opens the file.
 clean() {
-	local v
+	local v bare q="'"
 	v=$(printf '%s' "$1" | tr '\t\n\r' '   ')
-	case "$v" in
+	bare="${v#"${v%%[!$q]*}"}"
+	case "$bare" in
 		=*|+*|-*|@*) printf "'%s" "$v" ;;
 		*) printf '%s' "$v" ;;
 	esac

@@ -10,10 +10,12 @@ Checks that prose alone can't keep in sync:
 - both plugin.json files carry the same version, and the Codex marketplace parses
 - every relative Markdown link resolves
 - single sources: no token budgets (270k/300k/330k), fix-round caps only in review/fix.md
+- every documented `bottega` command, subcommand and option exists in the CLI; gate-check.sh stays internal
 - no doc or skill names a skill that isn't bundled (CUT lists the removed ones)
 """
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -198,6 +200,96 @@ for base_dir in (SKILLS, os.path.join(ROOT, "harnesses", "claude", "agents")):
                         cands = [os.path.join(dirpath, ref), os.path.join(skill_root, ref), os.path.join(MAESTRO, ref)]
                     if not any(os.path.exists(c) for c in cands):
                         problems.append(f"{rel}:{n}: '{ref}' does not resolve to a bundled file")
+
+# Documented bottega commands, subcommands and options exist, per the CLI's own help. Only code
+# counts: inline spans and fenced blocks, where bottega stands as a command.
+def help_text(*args):
+    cli = os.path.join(SKILLS, "maestro", "scripts", "bottega")
+    return subprocess.run(["bash", cli, *args, "--help"], capture_output=True, text=True, cwd=ROOT).stdout
+
+
+USAGE = help_text()
+COMMANDS = set(re.findall(r"^  bottega ([a-z]+)", USAGE, re.M))
+SUBCOMMANDS = {c: set(re.findall(rf"^  bottega {c} ([a-z]+)", USAGE, re.M)) for c in COMMANDS}
+OPTION = re.compile(r"(?<![\w-])(?:--[a-z][\w-]*=?|-[a-zA-Z](?![\w-]))")  # no option takes =value
+HELP = {c: help_text(c) for c in COMMANDS}
+OPTIONS = {c: set(OPTION.findall(HELP[c])) | {"--help", "-h"} for c in COMMANDS}
+for c, subs in list(SUBCOMMANDS.items()):
+    for s in subs:
+        line = re.search(rf"^bottega {c} {s}\b.*", HELP[c], re.M)
+        OPTIONS[f"{c} {s}"] = set(OPTION.findall(line.group() if line else "")) | {"--help", "-h"}
+COMMANDS.add("help")
+OPTIONS["help"], SUBCOMMANDS["help"] = {"--help", "-h"}, set()
+NOUNS = {"skill", "skills", "plugin", "plugins"}
+SHELLS = {"", "bash", "sh", "shell", "console", "zsh", "shell-session"}
+SEPARATORS = re.compile(r"\n|&&|\|\||;|\s\|\s|[()]|\s&\s")
+INVOKED = re.compile(r"\s*(?:(?:\w+=\S*|\$|if|!|then|do|else|while|until|sudo|exec|time|command|env|nohup|bash|sh"
+                     r"|timeout\s+\S+)\s+)*(\S*/)?bottega\s+([a-z][a-z-]*)(.*)", re.S)
+
+
+def code_blocks(text):
+    """Yield (line number, code, language) for each fenced shell block and inline code span."""
+    prose, block, fence, lang, depth = [], [], None, "", 0
+    for n, line in enumerate(text.splitlines(), 1):
+        m = re.match(r"[\s>]*(?:[-*+]\s+|\d+\.\s+)?(`{3,}|~{3,})([^`]*)$", line)
+        if fence and m and m.group(1).startswith(fence) and not m.group(2).strip():
+            if lang in SHELLS:
+                yield start, "\n".join(block), lang
+            fence, block = None, []
+        elif fence:
+            block.append(re.sub(r"^(?:\s*>){%d} ?" % depth, "", line) if depth else line)
+        elif m:
+            fence, start, lang = m.group(1), n + 1, (m.group(2).split() or [""])[0].lower()
+            depth = line[:m.start(1)].count(">")
+            line = ""
+        prose.append("" if fence or m else line)
+    if fence and lang in SHELLS:
+        yield start, "\n".join(block), lang
+    text = "\n".join(prose)
+    # Backticks pair within a paragraph.
+    for m in re.finditer(r"(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n).)+?)(?<!`)\1(?!`)", text, re.S):
+        yield text.count("\n", 0, m.start()) + 1, re.sub(r"\\?\n\s*", " ", m.group(2)), "inline"
+
+
+def bottega_calls(code):
+    """Yield (line offset, path, command, rest) for each bottega call in a piece of shell code."""
+    code = re.sub(r"\\\n", "\x00", code)  # keeps the line count
+    code = re.sub(r"<[^<>\n]*>", "X", code)
+    code = re.sub(r"""(["'])((?:[^"'\n]*/)?bottega)\1""", r"\2", code)
+    code = re.sub(r"\"[^\"]*\"|'[^'\n]*'|(?<![^\s\x00;&|(])#[^\n\x00]*",
+                  lambda q: "" if q.group()[0] == "#" else "Q" + "\x00" * (q.group().count("\n") + q.group().count("\x00")), code)
+    at = 0
+    for part in re.split("(" + SEPARATORS.pattern + ")", code):
+        m = INVOKED.match(part.replace("\x00", " "))
+        if m:
+            lead = part[:part.find("bottega")]
+            yield at + lead.count("\x00"), m.group(1), m.group(2), m.group(3)
+        at += part.count("\n") + part.count("\x00")
+
+
+DOCS = sorted({os.path.relpath(os.path.join(d, f), ROOT) for top in ("skills", "docs", "harnesses")
+               for d, _, fs in os.walk(os.path.join(ROOT, top)) for f in fs if f.endswith(".md")} | {"README.md"})
+for path in DOCS:
+    text = read(path)
+    for n, line in enumerate(text.splitlines(), 1):
+        if "gate-check.sh" in line:
+            problems.append(f"{path}:{n}: names gate-check.sh, which is internal; use bottega")
+    for first, code, lang in code_blocks(text):
+        for offset, prefix, cmd, rest in bottega_calls(code):
+            where = f"{path}:{first + offset}"
+            if cmd not in COMMANDS:
+                # An untagged fence may hold output.
+                if cmd not in NOUNS and (lang or prefix):
+                    problems.append(f"{where}: 'bottega {cmd}' is not a command")
+                continue
+            sub = re.match(r"\s+([a-z][a-z|-]*)", rest)
+            subs = set(sub.group(1).split("|")) if SUBCOMMANDS[cmd] and sub else set()
+            for s in subs - SUBCOMMANDS[cmd]:
+                problems.append(f"{where}: 'bottega {cmd} {s}' is not a command")
+            known = subs & SUBCOMMANDS[cmd]
+            allowed = set().union(*(OPTIONS[f"{cmd} {s}"] for s in known)) if known else OPTIONS[cmd]
+            for opt in sorted(set(OPTION.findall(rest)) - allowed):
+                problems.append(f"{where}: 'bottega {' '.join([cmd, *sorted(known)])}' has no {opt}")
 
 for p in problems:
     print(p)
