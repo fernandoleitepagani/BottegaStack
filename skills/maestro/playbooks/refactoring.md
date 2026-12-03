@@ -2,7 +2,7 @@
 
 **You own the contract. The structure changes; the behavior does not.** A missing feature or a real bug found on the way is split out (Feature, Bug fix), and the structural change ships first.
 
-1. Open the run before any edit or spawn: `<maestro dir>/scripts/bottega start "<goal>" --risk <normal|high> --condition "<acceptance condition>" [--condition ...]`. Every condition later needs a `--proof` with the same words (`<maestro dir>/playbooks/final-gate.md`).
+1. Open the run before any edit or spawn: `<maestro dir>/scripts/bottega start "<goal>" --risk <normal|high> --condition "<acceptance condition>"` (repeat `--condition`; a ticket run adds `--expect`, see `<maestro dir>/../implement/SKILL.md`).
 2. Run `<maestro dir>/../blast-radius/SKILL.md` on the planned change: what it breaks outside the diff, every dependent (strings, config, wire formats, dynamic dispatch), and the one fact it's safe because of. The dependents join the write scope.
 3. Pin current behavior before anything moves: a characterization test, snapshot, or equivalence script that covers the blast-radius safety fact. A type check is not a pin.
 4. Name the target shape as if built today (**Redesign from First Principles**). It must delete branches or states, not add indirection.

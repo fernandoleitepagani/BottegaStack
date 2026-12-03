@@ -9,7 +9,7 @@ disable-model-invocation: true
 You are the router. Pick one playbook or skill per task and read only that one; it names any other file at the step that needs it.
 
 - Playbooks: `playbooks/<name>.md` next to this file.
-- Skills: `../<name>/SKILL.md`. Read its `SKILL.md` and follow it (your harness file says how a bundled skill is run).
+- Skills: `../<name>/SKILL.md`, always the sibling folder of this one. Other skill packs reuse names such as `implement` and `triage`; never load those instead. Read its `SKILL.md` and follow it (your harness file says how a bundled skill is run).
 - `<maestro dir>` is the absolute directory of this file.
 - **Harness words.** Skills say *explorer*, *delegate*, *its own worktree*, *todo list*, *ask the user* and *transcripts*. Before your first spawn, read `harness/<your harness>.md` (`claude-code`, `antigravity`, `codex`, `opencode`) once; it maps each word to this harness. Every harness shares `/clear` (fresh session) and `/model` (session model), and the model file is `~/.bottega/models.md`.
 
@@ -44,7 +44,13 @@ Restate the goal in one line: the problem, and the smallest change you expect to
 
 **Light route.** Markdown, `.gitignore`, a version bump, a settings value (a code comment is code): edit, check it (render, parse, lint, or rerun the one command it affects), and reply with the diff summary and the check. Runtime config (CI, build, deploy, flags, dependencies), or any doubt, goes to a code playbook.
 
-**The gate.** Every code playbook opens the run as its first step (`bottega start`) and ends at the final gate (`playbooks/final-gate.md`). An edit made before the run opens is invisible to the gate. APPROVE only on `bottega verify` (or `gate-check.sh`) exit 0. A one-line fix is no exception. Read-only playbooks skip the ledger and still state their evidence.
+**The gate.** `bottega` below and in every skill is `<maestro dir>/scripts/bottega` (this skill's own folder; it is not on PATH). Every code playbook opens the run as its first step and ends at the final gate (`playbooks/final-gate.md`). An edit made before the run opens is invisible to the gate.
+
+```bash
+<maestro dir>/scripts/bottega start "<goal>" --risk <normal|high> --condition "<acceptance condition>" --condition "<next condition>"
+```
+
+Whenever you are unsure what is left, run `bottega status`: it names what is missing and the next command. APPROVE only on `bottega verify` exit 0. **Exit 2 means the run is not done:** do the step it names. If you can't, the reply's first line is `NOT GATED: <what is missing>`; never report such a run as complete. A one-line fix is no exception. Read-only playbooks skip the ledger and still state their evidence.
 
 ## Confidence
 
@@ -58,7 +64,7 @@ Act when you are at least 95% sure what the user wants. Below that, observe what
 
 Reversible work follows **Never Block on the Human**: decide, proceed, report. "Don't stop", "going to bed", "run until done" mean keep going.
 
-**Always pause** for: force-push to a branch this run did not create, deploys, data deletion (including removing a worktree that holds uncommitted or untracked files, or `.bottega/` run state), bypassing forge-enforced approvals, and messages to customers. This is the only always-pause list. When a pause needs the user to act, not just approve, hand them a wizard (`../wizard/SKILL.md`) instead of a list of steps.
+**Always pause** for: force-push to a branch this run did not create, deploys, data deletion (including removing a worktree that holds uncommitted, untracked, ignored or hidden files, checked-out submodules, or `.bottega/` run state), bypassing forge-enforced approvals, and messages to customers. This is the only always-pause list. When a pause needs the user to act, not just approve, hand them a wizard (`../wizard/SKILL.md`) instead of a list of steps.
 
 Prefer CLIs (`git`, `gh`, project scripts) over MCP tools; ask once per MCP server per session, and before every MCP write. No is an acceptable answer: say when something doesn't earn its place.
 
@@ -83,6 +89,7 @@ Before your first spawn, read your harness file (`harness/<your harness>.md`: ho
 
 ## Shared rules
 
+- **Repo rules win.** The repo's `AGENTS.md`, `CLAUDE.md` and contributing rules override bottega's on commits, pushes, branches and style. They never loosen the gate or **Always pause**.
 - **Principles.** `principles.md`, one page. Name each one that changed a decision.
 - **Context.** Bulk goes to files and subagents (**Guard the Context Window**). When the session's context is nearly full (the harness warns or is about to compact), run `playbooks/pause-safely.md`, tell the user to `/clear`, and resume with `playbooks/session-pickup.md`. `/clear` when the task changes. Never switch `/model` mid-session.
 - **Out of scope.** Log problems outside this task by appending `- [ ] <title> | <file:line> | <what was hit> | <suggested fix>` to `.bottega/followups.md`, not into the diff.

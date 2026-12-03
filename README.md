@@ -49,23 +49,25 @@ Uninstall with `claude plugin uninstall bottega`, `agy plugin uninstall bottega`
 ```mermaid
 flowchart TD
     Prompt["Your prompt"] --> Maestro["/maestro (router)"]
-    Maestro -->|"Small, clear change"| Impl["/implement"]
+    Maestro -->|"Small, clear change"| Playbook["Playbook (small fix, bug fix, feature, refactoring)"]
     Maestro -->|"Needs decisions or >1 session"| Plan["/plan (grill -> spec.md)"]
     Plan --> Tickets["/tickets (waves, roles, tiers -> PLAN.md)"]
-    Tickets -->|"Interactive: /clear + /model per ticket"| Impl
+    Tickets -->|"Interactive: /clear + /model per ticket"| Impl["/implement (picks the ticket's playbook)"]
     Tickets -->|"Unattended queue"| Auto["/autopilot"]
     Auto --> Impl
+    Impl --> Playbook
 
-    subgraph ImplLoop["Inside /implement (one session = one vertical slice)"]
+    subgraph RunLoop["Inside a playbook (one session = one vertical slice)"]
         direction TB
         Start["bottega start (snapshot + acceptance conditions)"] --> Build["Explore, shape & delegate (implementer in worktree)"]
         Build --> Review["/review (Spec + Standards; high risk adds /blast-radius or /swarm)"]
-        Review --> Gate["bottega verify + gate-check.sh (scope, proofs, crossfire)"]
+        Review --> Gate["bottega verify (checks, scope, proofs, review)"]
     end
 
-    Impl --> ImplLoop
+    Playbook --> RunLoop
     Gate -->|"Exit 0: APPROVE"| Ship["/ship (bottega ship: Draft or Ready PR; blocks one-way doors)"]
     Gate -->|"Exit 1: ESCALATE"| Human["Human decision"]
+    Gate -->|"Exit 2: incomplete"| Build
 ```
 
 ```
@@ -77,7 +79,7 @@ flowchart TD
 /ship                      open a Draft (/ship stop) or Ready PR + merge (/ship full)
 ```
 
-Small, clear changes skip the plan: `/maestro fix the off-by-one in pagination` goes straight to `/implement`.
+Small, clear changes skip the plan: `/maestro fix the off-by-one in pagination` goes straight to the matching playbook.
 
 Each ticket file carries:
 
@@ -101,7 +103,7 @@ New here? The [bottega guide](./docs/guide/README.md) walks through it with real
 | [`/plan`](./skills/plan/SKILL.md) | work needs decisions or more than one session. Grills you into a spec; map mode for efforts too big to settle at once. |
 | [`/sharpen`](./skills/sharpen/SKILL.md) | strip vague adjectives from a prompt or spec into concrete, testable claims and explicit non-goals. |
 | [`/tickets`](./skills/tickets/SKILL.md) | you have a spec and want session-sized tickets with roles, waves and abstract model tiers. |
-| [`/implement`](./skills/implement/SKILL.md) | you have a ticket, or a change that fits one session. Picks the playbook for its kind: small fix, bug fix, feature or refactoring. |
+| [`/implement`](./skills/implement/SKILL.md) | you have a ticket. Picks the playbook for its kind: small fix, bug fix, feature or refactoring. |
 | [`/ship`](./skills/ship/SKILL.md) | commit, open a PR, and either babysit CI/review bots to merge (`/ship full`) or open a Draft PR and stop (`/ship stop`). |
 | [`/autopilot`](./skills/autopilot/SKILL.md) | run a task, ticket queue (`PLAN.md`), or standing program unattended until checkable exit conditions pass; asks upfront whether to auto-merge or stop at verified PRs. |
 | [`/correct`](./skills/correct/SKILL.md) | you keep correcting agents for the same mistake. Fixes each class at the highest level that works: architecture, then types and lint, then tests, docs last. `/correct scan` audits recent commits without editing. |
@@ -121,7 +123,7 @@ New here? The [bottega guide](./docs/guide/README.md) walks through it with real
 
 Each run states a risk, `normal` or `high`, and risk only goes up during a run. High risk raises subagent effort and hardens the review: a small diff gets a blast-radius check that proves the one fact it's safe because of, a larger one a swarm of verifiers, and a finding counts only when a run proves it.
 
-Every change ends at the final gate. `gate-check.sh` reads the logged proofs in `.bottega/proofs.tsv`, checks that every changed file matches a specific `--expect` pattern (rejecting catch-all globs like `*`), and decides: APPROVE only on exit 0, otherwise ESCALATE. A waiver needs your words and is echoed for verification. Fix rounds stop at 2. `bottega ship --ready` blocks one-way-door paths and destructive SQL diffs, forcing them to a Draft PR.
+Every change ends at the final gate. `bottega verify` runs the checks and records them, with the review verdict, against a fingerprint of the working tree, so any later edit makes both stale. It wants a proof for each numbered condition, checks that every changed file matches a specific `--expect` pattern (rejecting catch-all globs like `*`), and decides: exit 0 allows APPROVE, exit 1 is ESCALATE (your decision), exit 2 means the run is incomplete and names the next step. `bottega status` shows what is missing and the next command. The gate stops shortcuts; it is not a security boundary, since an agent that can write files could forge its ledger. A waiver needs your words and is echoed for verification. Fix rounds stop at 2. `bottega ship --ready` blocks one-way-door paths and destructive SQL diffs, forcing them to a Draft PR.
 
 ## delegates
 
@@ -147,7 +149,7 @@ Run `/setup-bottega` (or `/maestro setup`) to pick a model and effort for every 
 
 ## not shipped here
 
-bottega does not drive or screenshot a UI: the agent says what to look at and you check it. PR watching and merging go through `bottega pr watch` and `bottega pr merge` (on top of `gh`), which merge only a green, up-to-date, conflict-free PR and never with `--admin`. There are no hooks and no compiled binary (only the thin Bash wrapper [`skills/maestro/scripts/bottega`](./skills/maestro/scripts/bottega) around `gate-check.sh`, `log.sh`, `worktree-audit.sh`, and `gh` for PRs). Plans and tickets live in `.bottega/` (untracked) unless you ask for GitHub issues.
+bottega does not drive or screenshot a UI: the agent says what to look at and you check it. PR watching and merging go through `bottega pr watch` and `bottega pr merge` (on top of `gh`), which merge only a green, up-to-date, conflict-free PR and never with `--admin`. There are no hooks and no compiled binary (only the thin Bash wrapper [`skills/maestro/scripts/bottega`](./skills/maestro/scripts/bottega) around the gate engine, `log.sh`, `worktree-audit.sh`, and `gh` for PRs). Plans and tickets live in `.bottega/` (untracked) unless you ask for GitHub issues.
 
 ## development
 

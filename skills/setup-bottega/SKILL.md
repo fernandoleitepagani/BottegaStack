@@ -12,7 +12,7 @@ Write the user's model file: which model and effort each role runs at, per diffi
 
 ## 1. Detect models
 
-List the model and effort values your harness's subagent tool accepts in this session (`../maestro/harness/<your harness>.md`, **Subagents**). That is the dependable source. When none can be detected, ask the user to paste what they have. Never write a model you have not confirmed. Effort never goes above `high` (no `xhigh`, no `max`).
+List the model and effort values your harness's subagent tool accepts in this session (`../maestro/harness/<your harness>.md`, **Subagents**). That is the dependable source. When none can be detected, ask the user to paste what they have. Never write a model you have not confirmed, even one the harness file's **Models** table names; that table is only a default. When the tool takes no effort, write the model alone and say that the effort and budget steps have no effect there. Effort never goes above `high` (no `xhigh`, no `max`).
 
 ## 2. Load the current file
 
@@ -39,7 +39,7 @@ Overwrite the whole file so re-runs stay idempotent. No frontmatter. Shape, with
 
 ```
 # bottega models (written by /maestro setup; rerun it to change). One line per role:
-# simple | medium | hard, each "<model> <effort>", "inherit", or "inline" (the orchestrator does it itself). Delete a line to use the default.
+# simple | medium | hard, each "<model> <effort>" ("<model>" when the tool takes no effort), "inherit", or "inline" (the orchestrator does it itself). Delete a line to use the default.
 # budget: large
 orchestrator: sonnet medium | sonnet medium | opus medium
 explorer: haiku high | haiku high | haiku high

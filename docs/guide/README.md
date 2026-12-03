@@ -24,6 +24,6 @@ Give the agent a goal and a way to check it, in your own words:
 /maestro the export writes duplicate rows when a retry lands mid-run. repro first, then fix and verify.
 ```
 
-That fits one session, so `/maestro` sends it straight to `/implement`. A bigger prompt ("add team workspaces") goes to `/plan` first, and you answer questions until the plan is yours.
+That fits one session, so `/maestro` sends it straight to its playbook. A bigger prompt ("add team workspaces") goes to `/plan` first, and you answer questions until the plan is yours.
 
 Next: [Set up bottega](./01-setup.md).

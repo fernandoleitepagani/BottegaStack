@@ -43,13 +43,13 @@ It writes `<project-skills-dir>/verify-<app>/` (`.claude/skills/` on Claude Code
 
 If you're new to bottega, do this first. An agent that can check its own work keeps going until the check passes. An agent that can't hands every result back to you to check by hand. Of everything in this guide, the verification skill pays off the most.
 
-A rule file you edit applies to new sessions.
+An edit to the model file (`~/.bottega/models.md`) applies to new sessions.
 
 ## Keep the cost in check
 
 bottega spends extra tokens on subagents and review. That's the price of the rigor. To spend fewer:
 
-- Pick cheaper models or lower effort in the rule file. A strong model in the main chat with cheaper, faster models in the code roles is a good split.
+- Pick cheaper models or lower effort in the model file. A strong model in the main chat with cheaper, faster models in the code roles is a good split.
 - Rerun `/maestro setup` with a smaller budget, or lower single cells. `fast` and `standard` tiers cost far less than `heavy`.
 - Run `standard`-tier tickets on your `standard` model. `/tickets` marks which ones need `medium` or `heavy`.
 - Save `/maestro` for work that needs rigor. A small, obvious edit doesn't.
@@ -62,7 +62,7 @@ Pick something real but small, and describe it the way you'd describe it to a co
 /maestro add a --json flag to this command. text output stays byte-identical. verify both.
 ```
 
-That fits one session, so `/maestro` routes it straight to the bug-fix playbook. Watch the todo list: it shows what the orchestrator does itself and what it hands to explorers, an implementer, and a reviewer. The run ends at the final gate with the evidence for each check.
+That fits one session, so `/maestro` routes it straight to the feature playbook. Watch the todo list: it shows what the orchestrator does itself and what it hands to explorers, an implementer, and a reviewer. The run ends at the final gate with the evidence for each check.
 
 From here you can type normal follow-ups. To keep `/maestro` in effect for the whole project, add a one-line pointer to your `CLAUDE.md`, such as "Work in the `/maestro` style", and re-invoke `/maestro` when the chat drifts. Typing `/maestro` attaches the skill to one message, and it fades as the chat moves on.
 

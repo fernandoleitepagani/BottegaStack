@@ -33,7 +33,7 @@ You pick from things that run, not from descriptions. The agent answers its own 
 /tickets
 ```
 
-You answer questions, not write specs. `/tickets` returns one ticket per session with its budget, subagent split, wave, and orchestrator model.
+You answer questions, not write specs. `/tickets` returns one ticket per session with its size, subagent split, wave, and orchestrator model.
 
 ## Run the next ticket
 
@@ -43,7 +43,7 @@ You answer questions, not write specs. `/tickets` returns one ticket per session
 /implement .bottega/plans/team-workspaces/tickets/T03-invite-flow.md
 ```
 
-Use the model the ticket names. Tickets in the same wave can run at once in separate sessions and worktrees.
+Use the model the ticket names. Tickets in the same wave can run at once in separate sessions and worktrees. From another worktree, give the absolute ticket path in your main checkout: `.bottega/` is untracked, and the status, `PLAN.md` and trail stay there.
 
 ## Review a branch skeptically
 
@@ -59,7 +59,7 @@ The qualifiers do real work. "don't change anything yet" keeps it read-only, and
 /maestro repro the duplicate write first. if there's a cheap test path, write the failing test first. then fix and rerun.
 ```
 
-"if there's a cheap test path" matters. Forcing a test through brittle mocks proves less than running the real command, and `/implement` is allowed to say so.
+"if there's a cheap test path" matters. Forcing a test through brittle mocks proves less than running the real command, and the playbook is allowed to say so.
 
 ## Repro and fix a report with proof
 

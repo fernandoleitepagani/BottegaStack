@@ -41,6 +41,6 @@ Wave 2: T03 invite flow (needs T01)
 Wave 3: T04 billing owner role (needs T01, T03)
 ```
 
-Tickets in one wave can run at the same time, each in its own session and git worktree.
+Tickets in one wave can run at the same time, each in its own session and git worktree. `.bottega/` is untracked, so from another worktree give `/implement` the absolute ticket path in your main checkout; the ticket's status and `PLAN.md` are updated there.
 
 Next: [Implement a ticket](./04-implement.md).

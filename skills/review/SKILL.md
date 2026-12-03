@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Review
 
-How a code playbook reviews a finished diff and fixes what the review proves. At high risk the gate reads the verdict from the `crossfire` row (`../maestro/playbooks/final-gate.md`, **Crossfire row**).
+How a code playbook reviews a finished diff and fixes what the review proves. The gate needs the verdict at every risk, recorded with `bottega review` (`../maestro/playbooks/final-gate.md`, **Crossfire row**).
 
 ## The reviewers (two parallel axes)
 
@@ -24,9 +24,9 @@ Both axes run as **parallel sub-agents** so they don't pollute each other's cont
 
 #### 1. Pin the fixed point
 
-The fixed point is the run's base: the merge-base with the branch the work targets (`git merge-base HEAD <base>`), or, for uncommitted work in the user's checkout, the commit `bottega start` snapshotted (`git diff <sha>` plus untracked files). Don't ask the user for it.
+The fixed point is the run's base: the merge-base with the branch the work targets (`git merge-base HEAD <base>`), or, for uncommitted work in the user's checkout, `HEAD`. Don't ask the user for it.
 
-Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
+Capture the diff command once. Committed work: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Uncommitted work: `git diff HEAD` plus the untracked files (`git ls-files --others --exclude-standard`); the three-dot form shows none of it. Work that is both needs both. Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
 
@@ -67,4 +67,4 @@ For a PR under review (`gh pr view`, `gh pr diff`, `gh pr checks`), the body and
 
 ## Verify findings
 
-Rerun each finding's command yourself. Keep it only when the output shows the failure and the failure breaks the goal. Merge findings that share a cause. When any survive, read `fix.md` next to this file and run it.
+Rerun each finding's command yourself. Keep it only when the output shows the failure and the failure breaks the goal. Merge findings that share a cause. When any survive, read `fix.md` next to this file and run it. When none is left, record the verdict with `bottega review` (`../maestro/playbooks/final-gate.md`, **Crossfire row**).

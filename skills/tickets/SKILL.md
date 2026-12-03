@@ -14,19 +14,19 @@ The slicing rules are adapted from Matt Pocock's `to-tickets` skill (github.com/
 
 ## Input
 
-A spec path (`.bottega/plans/<slug>/spec.md`), or the plan agreed in this conversation. With neither, route to `/plan` (`../plan/SKILL.md`). Read the spec in full, then explore the code it touches with explorer subagents (`<maestro dir>/playbooks/investigation.md`). Measure the files the tickets will touch with `wc -c`: you need the sizes for the budget.
+A spec path (`.bottega/plans/<slug>/spec.md`), or the plan agreed in this conversation. With neither, route to `/plan` (`../plan/SKILL.md`). Read the spec in full, then explore the code it touches with explorer subagents (`<maestro dir>/playbooks/investigation.md`). Measure the files the tickets will touch with `wc -c`: you need them to size the tickets.
 
 ## 1. Slice
 
 - **Vertical, not horizontal.** Each ticket cuts a thin path through every layer it needs (types, logic, interface, tests) and is demoable or checkable on its own. "All the types", "all the API" or "all the tests" is not a ticket.
-- **One session each.** Every ticket fits the session budget below. Split any ticket over it, and merge tickets so small that the session overhead dominates (under about 60k).
+- **One session each.** Every ticket fits one session (section 2). Split any that doesn't, and merge tickets so small that the session overhead dominates.
 - **Prefactor first.** When the change is hard to make in the current structure, the first ticket reshapes it, behavior unchanged ("make the change easy, then make the easy change").
 - **Wide refactors** go expand, migrate, contract: add the new path, move callers in batches (a ticket per batch), delete the old path.
 - **Acceptance criteria are checks.** Each is a command or observation and the output that proves it, drawn from the spec's **Done when** and **Test seams**.
 
 ## 2. Size each ticket
 
-Each ticket is one vertical slice that a fresh orchestrator session can finish without compacting its context. Split a ticket that needs more than one session's worth of reading, review or fix rounds. Keep the orchestrator lean: push wide reads into explorer subagents and read yourself only the files you must judge (the diff and the data shape).
+Each ticket is one vertical slice that a fresh orchestrator session can finish without compacting its context. Split a ticket that needs more than one session's worth of reading, review or fix rounds. Keep the orchestrator lean: push wide reads into explorer subagents and read yourself only the files you must judge (the diff and the data shape). Note each ticket's size: S, M or L.
 
 ## 3. Split the work inside each ticket
 
@@ -68,7 +68,7 @@ Show the breakdown as one numbered table: ticket, title, blocked by, wave, orche
 Status: todo | in-progress | done | blocked: <why>
 Blocked by: T<nn>, ... | none
 Wave: <n>
-Risk: normal | high
+Risk: <exactly normal or high>
 Orchestrator: heavy | medium | standard | fast: <why>
 
 ## What to build
@@ -76,7 +76,7 @@ Orchestrator: heavy | medium | standard | fast: <why>
 ## Acceptance criteria
 - [ ] <command or observation> → <the output that proves it>
 ## Files
-- Writes: <paths or globs>
+- Writes: <paths, globs or dir/; each becomes a `--expect`>
 - Orchestrator reads: <paths>
 ## Orchestrator does
 - <decisions, reviews, checks, the gate>
@@ -94,7 +94,7 @@ Orchestrator: heavy | medium | standard | fast: <why>
 # <title>: plan
 Spec: spec.md
 
-| Ticket | Title | Blocked by | Wave | Orchestrator | Budget | Risk | Status |
+| Ticket | Title | Blocked by | Wave | Orchestrator | Size | Risk | Status |
 |---|---|---|---|---|---|---|---|
 
 ## Order
@@ -104,9 +104,9 @@ Spec: spec.md
 ## Running a ticket
 1. Fresh session (`/clear`, or a new terminal; one git worktree per parallel ticket).
 2. `/model` to your harness's translation of the ticket's `Orchestrator` tier (harness file, **Models**).
-3. `/implement .bottega/plans/<slug>/tickets/T<nn>-<slug>.md`
+3. `/implement .bottega/plans/<slug>/tickets/T<nn>-<slug>.md`. In another worktree, use the absolute ticket path in the main checkout (`.bottega/` is untracked); `Status`, this file and the trail are updated there too.
 ```
 
 With GitHub on request (the user names the repo), also create one issue per ticket with `gh issue create`, after one confirmation listing them all, and put each issue link in its ticket file.
 
-**Reply:** the table, the waves, the total estimated budget, and the command for the first ticket.
+**Reply:** the table, the waves, each ticket's size, and the command for the first ticket.

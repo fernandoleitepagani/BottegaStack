@@ -16,6 +16,7 @@ When a principle from `<maestro dir>/principles.md` changed a choice, name it in
 
 - Surgical edits. Touch only what the task needs. Re-ground against the source for files derived from upstream.
 - Port a shared-primitive improvement to every consumer and verify each.
+- The repo's own rules (`AGENTS.md`, `CLAUDE.md`) on commits, pushes and branches override the next line.
 - On your own worktree or branch, commit liberally, in small ordered commits with Conventional Commits subjects. Commit a failing test or repro before the fix when the brief is a bug fix. In the user's checkout (the orchestrator working inline, or a delegate not in its own worktree), never commit unless the user asked. Leave the changes uncommitted, and keep the test-before-fix order in the report instead. Never push, unless the brief says to.
 
 ## Comments

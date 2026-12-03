@@ -14,12 +14,14 @@ Bottega's skills use harness-neutral words. Read this file once per session, bef
 
 ## Models
 
-| Tier | Model and effort |
+| Tier | `Model` (*check*) |
 |---|---|
-| **`heavy`** | `neon` `medium` |
-| **`medium`** | `neon` `low` |
-| **`standard`** | `hydrogen` `medium` |
-| **`fast`** | `hydrogen` `low` |
+| **`heavy`** | `pro` |
+| **`medium`** | `pro` |
+| **`standard`** | `flash` |
+| **`fast`** | `flash_lite` |
+
+These values come from one user's run report (2026-11-30: `invoke_subagent` takes `inherit`, `flash_lite`, `flash` or `pro`, and no effort). **The tool in your session decides:** if it lists other values, use those. Drop any effort from `~/.bottega/models.md` when the tool has no such field, and if a model there isn't accepted, use this table and tell the user to rerun `/maestro setup`.
 
 Tiers per role and difficulty are in the router's **Subagents** table; `~/.bottega/models.md` overrides any cell.
 
@@ -32,6 +34,8 @@ Tiers per role and difficulty are in the router's **Subagents** table; `~/.botte
 | **run a bundled skill** | read `<skills dir>/<name>/SKILL.md` and follow it |
 
 ## Paths
+
+Find `<maestro dir>` at `~/.gemini/config/plugins/bottega/skills/maestro/`. A home search limited to depth 4 misses it, and `bottega` is never on PATH. Skills of the same name under `~/.agents/skills/` (`implement`, `triage`, `wizard`, `frontend-design`) are not bottega's.
 
 | Bottega says | Antigravity CLI |
 |---|---|

@@ -6,7 +6,7 @@
 
 ## Where each prompt goes
 
-`/maestro` picks the route from your words, using the routing table in [`skills/maestro/SKILL.md`](../../skills/maestro/SKILL.md#route): big or open work goes to `/plan` then `/tickets`, a clear change to `/implement` (or the small-fix playbook for a one-file fix), a question to read-only exploration, work while you're away to `/autopilot`, and a docs-only edit to the light route. Every skill it can reach is in the README's skill table.
+`/maestro` picks the route from your words, using the routing table in [`skills/maestro/SKILL.md`](../../skills/maestro/SKILL.md#route): big or open work goes to `/plan` then `/tickets`, a ticket to `/implement`, a clear change to its playbook (small fix, bug fix, feature or refactoring), a question to read-only exploration, work while you're away to `/autopilot`, and a docs-only edit to the light route. Every skill it can reach is in the README's skill table.
 
 The first reply restates your goal, names the risk (`normal`, or `high` for auth, money, data, concurrency, public APIs, or anything hard to undo), and names the route.
 
@@ -23,7 +23,7 @@ Follow-ups can be short: "continue", "do ticket 3", "new task: ...".
 
 - **Subagents do the bulk.** The orchestrator decides, writes briefs, reviews diffs, and runs the gate. Explorers read, implementers write, reviewers review.
 - **Context is watched.** When a session's context is nearly full, it writes a handoff, and you `/clear` and resume.
-- **The final gate.** Every change ends in APPROVE or ESCALATE, decided by `gate-check.sh` from logged proofs, not by the agent's confidence.
+- **The final gate.** Every change ends in APPROVE or ESCALATE, decided by `bottega verify` from recorded checks, proofs and a review, not by the agent's confidence.
 - **Autonomy.** Reversible work goes ahead without asking. Force-pushes to branches the run didn't create, deploys, data deletion and customer messages always pause.
 
 Next: [Plan and split into tickets](./03-plan-and-tickets.md).
