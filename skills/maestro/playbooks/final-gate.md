@@ -4,7 +4,7 @@ The light route and read-only work skip this file and still state their evidence
 
 ## 1. Pass the gate
 
-1. **Review.** Every run needs a fresh reviewer's verdict on the final tree (`../../review/SKILL.md`). Record it: see **Crossfire row**.
+1. **Review.** Every run needs a fresh checking reader's verdict on the final tree (`../../review/SKILL.md`). Record it: see **Crossfire row**.
 2. **Verify.** One call runs the checks, logs the proofs and decides:
 
 ```bash
@@ -41,7 +41,7 @@ All PR creation, watching, and landing live in `../../ship/SKILL.md` (`/ship sto
 
 ## Crossfire row
 
-After the review, record its verdict on the tree it read (`bottega status` prints the tree before you spawn the reviewer):
+After the review, record its verdict on the tree it read (`bottega status` prints the tree before you spawn the checking reader):
 
 ```bash
 <maestro dir>/scripts/bottega review PASS "<reviewer, model>" "FINDINGS: <n>; WORST: <line>" --tree <tree>

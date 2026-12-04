@@ -22,7 +22,7 @@ Before editing, spawning, or starting `/loop`, ask the user one question (unless
 Name the mode in the first reply and in every `/loop` tick prompt:
 
 - `task`: one task driven to a checkable exit condition ("run until done", "/loop until X").
-- `queue`: independent PRs orchestrated from the main session, one worktree per unit. A ticket plan (`.bottega/plans/<slug>/PLAN.md` from `/tickets`) runs as a `queue`: the orchestrator drives each ticket in wave order, delegating only leaf `explorer`, `implementer`, `reviewer`, and `verifier` subagents (never spawning a subagent to run `/implement`, per `../maestro/worker.md`).
+- `queue`: independent PRs orchestrated from the main session, one worktree per unit. A ticket plan (`.bottega/plans/<slug>/PLAN.md` from `/tickets`) runs as a `queue`: the orchestrator drives each ticket in wave order, delegating only leaf `writer` and `reader` subagents (never spawning a subagent to run `/implement`, per `../maestro/worker.md`).
 - `program`: a standing project over days (many stacked PRs, many agents). Work one agent can finish in one session is `task`, not this.
 
 ## Permissions
@@ -47,20 +47,20 @@ Everything on the **Always pause** list in `../maestro/SKILL.md` (**Autonomy**) 
 
 ## `queue` and `program`
 
-8. **Orchestrator-driven leaf delegation.** The main session owns the ticket/PR queue, wave ordering, and final gate; each unit's leaf `implementer` runs in its own isolated worktree (router **Subagents**) as the only writer of its branch. Cap fan-out: worktree runs share CPU, ports, and disk.
+8. **Orchestrator-driven leaf delegation.** The main session owns the ticket/PR queue, wave ordering, and final gate; each unit's leaf `writer` runs in its own isolated worktree (router **Subagents**) as the only writer of its branch. Cap fan-out: worktree runs share CPU, ports, and disk.
 8a. **Stack only real dependencies** (adapted from pstack's `autopilot-stack`). A ticket whose `Blocked by` tickets are open PRs, not yet merged, is based on its parent's branch instead of trunk and rebases onto that branch when the parent changes. After rebasing onto a parent that is not merged, declare the parent's files with `bottega verify --expect` and re-review: they are in this run's diff. Every other ticket branches from trunk. `/ship stop` hands the stack over verified; `/ship full` lands it bottom-up (`../ship/SKILL.md`, **Existing PR or Stack**).
 8b. **Ticket status.** In a ticket queue, set each ticket's `Status` (`in-progress`, `done`, `blocked: <why>`) and its `PLAN.md` row as `/implement` does (`../implement/SKILL.md`, **Close the ticket**). Open each unit's run with the ticket's absolute path in the main checkout, and update `Status`, `PLAN.md` and the trail there: a unit worktree has no copy.
 9. **Start with one unit.** Take the first PR through kickoff, verification, and `/ship` before fanning out, so a flawed kickoff costs one unit.
-10. **Verify independently.** Nothing ships until fresh reviewers that never wrote the code prove it. Run `../review/SKILL.md` (at high risk or opted-in `/ship full`, use the high-risk review chosen by `../review/SKILL.md` (**High-risk split**), with a live lane through `verify-<app>` when present).
+10. **Verify independently.** Nothing ships until fresh checking readers that never wrote the code prove it. Run `../review/SKILL.md` (at high risk or opted-in `/ship full`, use the high-risk review chosen by `../review/SKILL.md` (**High-risk split**), with a live lane through `verify-<app>` when present).
 11. **Ship & merge.** Hand each verified PR to `../ship/SKILL.md`:
     - `/ship full` (two-way doors only) → watches CI, fixes legitimate failures within cap, merges bottom-up. Confirm `git patch-id` at the verdict SHA matches the head before merging; hold past a third rebase.
     - `/ship stop` (or any one-way door) → Draft PR, no merge, no further pushes after handoff.
 12. **Supervise by side effects.** Read the diff, not the summary. Replace stuck leaf agents past `stuck_after` (default 30m / 3 failed attempts) with a fresh one carrying its consolidated brief; after two retries, drop the unit and replan.
-13. **`program` only:** You never write code directly; delegate all writes to leaf implementers in isolated worktrees.
+13. **`program` only:** You never write code directly; delegate all writes to leaf writers in isolated worktrees.
 14. **On the operator's stop,** every active worker gets a zero-writes hold, reports where it stands, and keeps its brief.
 
 ## Decision trail
 
-Any unattended run keeps an append-only trail in `.bottega/decisions.tsv` (or `.bottega/<task-slug>.tsv`), columns `ts phase decision why evidence result`, written with `../maestro/scripts/bottega log`. From a unit's worktree, pass the absolute path of the main checkout's `.bottega/` file. Log decision points (forks, unit verdicts, pivots/reverts, blockers): one row per loop iteration, evidence as pointers (SHA, PR, `file:line`, artifact path). Before handing back, audit the trail against the session transcript; at high risk, have a `reviewer` check it. Keep it local (never commit unless asked).
+Any unattended run keeps an append-only trail in `.bottega/decisions.tsv` (or `.bottega/<task-slug>.tsv`), columns `ts phase decision why evidence result`, written with `../maestro/scripts/bottega log`. From a unit's worktree, pass the absolute path of the main checkout's `.bottega/` file. Log decision points (forks, unit verdicts, pivots/reverts, blockers): one row per loop iteration, evidence as pointers (SHA, PR, `file:line`, artifact path). Before handing back, audit the trail against the session transcript; at high risk, have a checking reader audit it. Keep it local (never commit unless asked).
 
 **Reply:** Catch the user up per **Catch-up** in `../maestro/playbooks/investigation.md`: exit condition and whether it holds, each PR's state and link, what was discarded/dropped and why, and any calls waiting on the user. Run through `../unslop/SKILL.md`.

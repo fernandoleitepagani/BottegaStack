@@ -4,9 +4,9 @@
 
 1. Open the run before any edit or spawn: `<maestro dir>/scripts/bottega start "<goal>" --risk <normal|high> --condition "<acceptance condition>"` (repeat `--condition`; a ticket run adds `--expect`, see `<maestro dir>/../implement/SKILL.md`).
 2. Reproduce it on the real surface (the project's `verify-<app>` skill when one exists). If it won't reproduce, tighten the conditions or add instrumentation until it fires. Ask the user only for something you can't reach, and say what.
-3. Rule out hypotheses with runtime evidence until one survives (**Fix Root Causes**). For a wide trace, brief explorers per `investigation.md` (**Briefing an explorer**). After two failed fixes on one premise, test the premise (**Attack the Premise**).
+3. Rule out hypotheses with runtime evidence until one survives (**Fix Root Causes**). For a wide trace, brief readers per `investigation.md` (**Briefing a reader**). After two failed fixes on one premise, test the premise (**Attack the Premise**).
 4. Pin it: the smallest test that fails for the reported reason, written before the fix, when a cheap test path exists; otherwise the closest rerunnable check. If the fix changes a shared interface, run `<maestro dir>/../blast-radius/SKILL.md` on it first.
-5. Delegate the fix to an implementer (router **Subagents**) with the cause, the pin, the paths it may write, and the checks that prove done.
+5. Delegate the fix to a writer (router **Subagents**) with the cause, the pin, the paths it may write, and the checks that prove done.
 6. Verify on the same surface: the original repro now passes. Inconclusive or wrong surface is not a pass (**Prove It Works**).
 7. Review per `<maestro dir>/../review/SKILL.md`. Fix rounds follow `../../review/fix.md` (**Caps**).
 8. Commit the failing test before the fix on the run's own branch; in the user's checkout leave changes uncommitted for `/ship` (`../worker.md`). Run the final gate (`<maestro dir>/playbooks/final-gate.md`).

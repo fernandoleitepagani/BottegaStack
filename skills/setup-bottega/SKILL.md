@@ -1,55 +1,36 @@
 ---
 name: setup-bottega
-description: "Configure which model and effort bottega uses for each role (orchestrator, explorer, implementer, reviewer, verifier) at each difficulty (simple, medium, hard). Detects the harness's own models, asks for a budget, and writes ~/.bottega/models.md. Adapted from pstack's setup-pstack. Use for /setup-bottega, /maestro setup, or changing bottega's models."
+description: "Choose which model each bottega subagent slot uses on this harness (writer, explore, check) and write it to ~/.bottega/models.md. Use for /setup-bottega, /maestro setup, or changing bottega's models."
 disable-model-invocation: true
 ---
 
 # Setup bottega
 
-Write the user's model file: which model and effort each role runs at, per difficulty. Adapted from pstack's `setup-pstack` (MIT, see LICENSE). Run it on `/maestro setup`, "configure bottega models", or a budget change. Re-running it updates the file.
+Bottega needs no setup: each harness file's **Models** table (`../maestro/harness/<your harness>.md`) has working defaults. Run this only to change a slot. Adapted from pstack's `setup-pstack` (MIT, see LICENSE).
 
-**Difficulty** is the run's route: **simple** is the small-fix playbook (one file, about 20 lines, normal risk), **medium** is normal risk, **hard** is high risk. **Roles** are the ones in the router's **Subagents** table (`../maestro/SKILL.md`): orchestrator, explorer, implementer, reviewer, verifier.
+**Slots** (router **Subagents**, `../maestro/SKILL.md`): `writer` (writes code), `explore` (reads and maps), `check` (reviews and proves). The orchestrator is the user's own `/model`; this skill never sets it.
 
-## 1. Detect models
+## 1. Show
 
-List the model and effort values your harness's subagent tool accepts in this session (`../maestro/harness/<your harness>.md`, **Subagents**). That is the dependable source. When none can be detected, ask the user to paste what they have. Never write a model you have not confirmed, even one the harness file's **Models** table names; that table is only a default. When the tool takes no effort, write the model alone and say that the effort and budget steps have no effect there. Effort never goes above `high` (no `xhigh`, no `max`).
+Read your harness file's **Models** table and this harness's section of `~/.bottega/models.md`, if any. Show one table: slot, current model, and where it comes from (default or file). Say the rule: `check` is `inherit` by default (the session's model), so it must differ from `writer`.
 
-## 2. Load the current file
+If the file has lines from an older bottega (per-difficulty cells, or roles named `implementer`, `explorer`, `reviewer`, `verifier`) or no `## <harness>` section, say they are no longer read and offer to replace them with this harness's section.
 
-The model file is `~/.bottega/models.md` on every harness.
+## 2. Ask once
 
-If the file exists, its `# budget` line and role lines are the current choices. Otherwise start from the defaults in step 5, which come from your harness file's **Models** table (the example below shows Claude Code). Drop a line whose role is not in step 5 and say so.
+Ask the user with options: keep the defaults, or change slots. For a change, take one model per slot, by the name the harness file uses (its **Models** table and notes list what this harness accepts), optionally with an effort up to `high` where the harness takes one. Refuse a `writer` equal to the session model the user names for `check: inherit`, and say why.
 
-## 3. Budget, then confirm
+## 3. Write
 
-1. Ask for a budget with these labels (ask the user with options), naming the current one:
-   - `large: the defaults`
-   - `medium: one effort step lower`
-   - `small: two effort steps lower`
-2. Apply it on the ladder `high` > `medium` > `low`. A role already at `low` stays there. Keep any role the user set by hand on an earlier run.
-3. Show the table (role × simple | medium | hard) and ask whether to accept it or change specific cells, offering only detected models. A cell may also say `inherit`, meaning the role runs on the session's model (omit `model` when spawning).
-
-## 4. Validate
-
-Every model is one step 1 detected, every effort is `high` or lower. If a choice fails, ask again.
-
-## 5. Write the file
-
-Overwrite the whole file so re-runs stay idempotent. No frontmatter. Shape, with the defaults:
+Rewrite only this harness's section; keep other harnesses' sections. Write only the slots that differ from the default. No frontmatter. Shape:
 
 ```
-# bottega models (written by /maestro setup; rerun it to change). One line per role:
-# simple | medium | hard, each "<model> <effort>" ("<model>" when the tool takes no effort), "inherit", or "inline" (the orchestrator does it itself). Delete a line to use the default.
-# budget: large
-orchestrator: sonnet medium | sonnet medium | opus medium
-explorer: haiku high | haiku high | haiku high
-implementer: inline | sonnet medium | opus low
-reviewer: sonnet medium | sonnet medium | opus low
-verifier: sonnet medium | sonnet medium | opus medium
+# bottega models (written by /setup-bottega; rerun it to change). One section per harness;
+# a slot left out uses the harness file's default.
+## claude-code
+explore: sonnet
+## antigravity
+explore: inherit
 ```
 
-## 6. Confirm and offer
-
-Say where the file was written and that it applies to new sessions; the orchestrator's own model is still the one the user picks for the session. Then, once: if the project has no `verify-<app>` skill, offer `/create-verification-skill` so agents can prove changes on the real app. On no, move on.
-
-**Reply:** the budget, the table as written, any cell you replaced, and the file path.
+**Reply:** the slots as written, which are defaults, and the file path. Changes apply to new sessions. Then, once: if the project has no `verify-<app>` skill, offer `/create-verification-skill`.

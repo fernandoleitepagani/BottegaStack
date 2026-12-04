@@ -1,6 +1,6 @@
 ---
 name: tickets
-description: "Split a spec into tickets that each fit one fresh orchestrator session (one vertical slice that one session finishes without compacting), with the orchestrator/subagent split, roles and abstract model tiers (heavy, medium, standard, fast), and an implementation order with parallel waves. Use for /tickets, 'break this into tickets', or after /plan."
+description: "Split a spec into tickets that each fit one fresh orchestrator session (one vertical slice that one session finishes without compacting), with the orchestrator/subagent split, roles, the session model (strong or everyday), and an implementation order with parallel waves. Use for /tickets, 'break this into tickets', or after /plan."
 disable-model-invocation: true
 ---
 
@@ -14,7 +14,7 @@ The slicing rules are adapted from Matt Pocock's `to-tickets` skill (github.com/
 
 ## Input
 
-A spec path (`.bottega/plans/<slug>/spec.md`), or the plan agreed in this conversation. With neither, route to `/plan` (`../plan/SKILL.md`). Read the spec in full, then explore the code it touches with explorer subagents (`<maestro dir>/playbooks/investigation.md`). Measure the files the tickets will touch with `wc -c`: you need them to size the tickets.
+A spec path (`.bottega/plans/<slug>/spec.md`), or the plan agreed in this conversation. With neither, route to `/plan` (`../plan/SKILL.md`). Read the spec in full, then explore the code it touches with reader subagents (`<maestro dir>/playbooks/investigation.md`). Measure the files the tickets will touch with `wc -c`: you need them to size the tickets.
 
 ## 1. Slice
 
@@ -26,17 +26,17 @@ A spec path (`.bottega/plans/<slug>/spec.md`), or the plan agreed in this conver
 
 ## 2. Size each ticket
 
-Each ticket is one vertical slice that a fresh orchestrator session can finish without compacting its context. Split a ticket that needs more than one session's worth of reading, review or fix rounds. Keep the orchestrator lean: push wide reads into explorer subagents and read yourself only the files you must judge (the diff and the data shape). Note each ticket's size: S, M or L.
+Each ticket is one vertical slice that a fresh orchestrator session can finish without compacting its context. Split a ticket that needs more than one session's worth of reading, review or fix rounds. Keep the orchestrator lean: push wide reads into reader subagents and read yourself only the files you must judge (the diff and the data shape). Note each ticket's size: S, M or L.
 
 ## 3. Split the work inside each ticket
 
 **The orchestrator does:** read the ticket, decide the data shape and the interfaces, write the subagent briefs, review every diff, run or check the acceptance criteria, and run the final gate. It writes code itself only for an edit of a few lines that would cost more to brief than to make.
 
-**Subagents do** everything else. Name each one with its role and abstract tier from the router's **Subagents** table (`<maestro dir>/SKILL.md`) at the ticket's difficulty (spawn fields and concrete models come from the harness file, `<maestro dir>/harness/<your harness>.md`):
+**Subagents do** everything else. Name each one with its role from the router's **Subagents** table (`<maestro dir>/SKILL.md`); its model comes from the role's slot (harness file, `<maestro dir>/harness/<your harness>.md`):
 
-- **explorer**: read-only mapping, tracing, and fact-finding (`fast`).
-- **implementer**: writes code and tests in one scope (`standard`, or `medium` at high risk). Isolate in a separate worktree/branch when implementers run in parallel.
-- **reviewer**: reviews the finished diff against the ticket and runs repros (`<maestro dir>/../review/SKILL.md`). At high risk the blast-radius check or verifier swarm runs on the `verifier` role.
+- **writer**: writes code and tests in one scope. Isolate in a separate worktree/branch when writers run in parallel.
+- **reader** (explore): read-only mapping, tracing, and fact-finding.
+- **reader** (check): reviews the finished diff against the ticket and runs repros (`<maestro dir>/../review/SKILL.md`), including the high-risk blast-radius check or checking swarm.
 
 Mark which subagents run in parallel. Two subagents run in parallel only when their write sets don't overlap.
 
@@ -46,20 +46,13 @@ Mark which subagents run in parallel. Two subagents run in parallel only when th
 - **Shared files.** Two tickets that write the same file are serialized even when neither depends on the other (**Separate Before Serializing Shared State**). Put the earlier one in `Blocked by`.
 - **Waves.** Wave 1 is every ticket with no blockers. Wave N is every ticket whose blockers are all in earlier waves. Tickets in one wave run in parallel, one session each, each in its own git worktree.
 
-## 5. Pick the abstract model tiers
+## 5. Pick the session model
 
-Pick the **lowest abstract tier** (`heavy`, `medium`, `standard`, `fast`, mapped per harness in the harness file's **Models** table) that uses the least tokens/limits while remaining as precise as needed, for **both** the orchestrator and every subagent:
-
-- **`heavy`**: high risk, auth/security, concurrency, data migrations, shared interfaces across >3 modules, or the high-risk verifier.
-- **`medium`**: open design decisions inside the ticket, multi-file coordination, tricky debugging, or high-risk implementer/reviewer.
-- **`standard`**: well-scoped normal-risk orchestrator, standard implementers and reviewers.
-- **`fast`**: explorers, codebase mapping, read-only fact-finding.
-
-The user sets the orchestrator model at the start of the ticket's fresh session (using their harness file's **Models** table).
+Each ticket names the session the user starts it on: `strong` for high risk, auth/security, concurrency, data migrations, open design decisions, or shared interfaces across >3 modules; `everyday` otherwise. Checks inherit the session's model, so this one choice also sets how hard the ticket is checked. Subagent models come from slots (router **Subagents**), not from the ticket.
 
 ## 6. Agree, then write
 
-Show the breakdown as one numbered table: ticket, title, blocked by, wave, orchestrator tier, risk. Ask the user directly in chat: Is the granularity right? Are the blocking edges right? Should any tickets merge or split? Iterate until they approve. Then write the files:
+Show the breakdown as one numbered table: ticket, title, blocked by, wave, session (`strong` or `everyday`), risk. Ask the user directly in chat: Is the granularity right? Are the blocking edges right? Should any tickets merge or split? Iterate until they approve. Then write the files:
 
 **`.bottega/plans/<slug>/tickets/T<nn>-<slug>.md`**, one per ticket, numbered blockers first:
 
@@ -69,7 +62,7 @@ Status: todo | in-progress | done | blocked: <why>
 Blocked by: T<nn>, ... | none
 Wave: <n>
 Risk: <exactly normal or high>
-Orchestrator: heavy | medium | standard | fast: <why>
+Session: strong | everyday: <why>
 
 ## What to build
 <the vertical slice, in two to five lines>
@@ -81,9 +74,9 @@ Orchestrator: heavy | medium | standard | fast: <why>
 ## Orchestrator does
 - <decisions, reviews, checks, the gate>
 ## Subagents
-| # | Role | Tier | Task | Writes | Runs with |
-|---|---|---|---|---|---|
-| 1 | explorer | fast | <task> | none | 2 |
+| # | Role | Task | Writes | Runs with |
+|---|---|---|---|---|
+| 1 | reader (explore) | <task> | none | 2 |
 ## Notes
 <spec decisions this ticket depends on, gotchas>
 ```
@@ -94,7 +87,7 @@ Orchestrator: heavy | medium | standard | fast: <why>
 # <title>: plan
 Spec: spec.md
 
-| Ticket | Title | Blocked by | Wave | Orchestrator | Size | Risk | Status |
+| Ticket | Title | Blocked by | Wave | Session | Size | Risk | Status |
 |---|---|---|---|---|---|---|---|
 
 ## Order
@@ -103,7 +96,7 @@ Spec: spec.md
 
 ## Running a ticket
 1. Fresh session (`/clear`, or a new terminal; one git worktree per parallel ticket).
-2. `/model` to your harness's translation of the ticket's `Orchestrator` tier (harness file, **Models**).
+2. `/model` to the ticket's `Session` (`strong` or `everyday`, named per harness in the harness file's **Models**).
 3. `/implement .bottega/plans/<slug>/tickets/T<nn>-<slug>.md`. In another worktree, use the absolute ticket path in the main checkout (`.bottega/` is untracked); `Status`, this file and the trail are updated there too.
 ```
 

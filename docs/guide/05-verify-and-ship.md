@@ -50,7 +50,7 @@ From then on, "verify it with the project's skill" is a step any agent can execu
 /maestro repro this with /verify-<app>. if it repros on main, fix it and show me the output as proof.
 ```
 
-Once the verify skill works, a ticket can give each feature-map entry its own reviewer subagent for a full pass, and the orchestrator merges their results.
+Once the verify skill works, a ticket can give each feature-map entry its own checking reader for a full pass, and the orchestrator merges their results.
 
 Treat the verification skill as infrastructure, not a one-off. Commit it, so every person and every agent on the team drives the app the same way. Then [mechanize it](../../skills/maestro/principles.md#mechanize-it). When agents keep writing throwaway scripts to click through the app, ask for a small control CLI that the skill calls instead. Agents spend fewer tokens, and every run becomes repeatable. A CLI that agents use well has these traits:
 
@@ -71,7 +71,7 @@ Apps change, and feature maps go out of date. Run this regularly, for example on
 /maintain-verification-skill
 ```
 
-[`/maintain-verification-skill`](../../skills/maintain-verification-skill/SKILL.md) audits the generated skill: one read-only source reader per feature in parallel (haiku explorers), then one live pass that drives every mapped feature. It ends in exactly one of three outcomes. `clean` means full coverage and nothing to ship. `changed` means one PR of proven corrections, confined to the verification skill's own directory. `blocked` names the blocker. It never edits product code. If the live pass catches a product regression, it reports the regression instead of hiding it with a doc edit.
+[`/maintain-verification-skill`](../../skills/maintain-verification-skill/SKILL.md) audits the generated skill: one read-only source reader per feature in parallel (fast exploring readers), then one live pass that drives every mapped feature. It ends in exactly one of three outcomes. `clean` means full coverage and nothing to ship. `changed` means one PR of proven corrections, confined to the verification skill's own directory. `blocked` names the blocker. It never edits product code. If the live pass catches a product regression, it reports the regression instead of hiding it with a doc edit.
 
 ## Open the PR
 

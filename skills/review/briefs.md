@@ -1,6 +1,6 @@
 # Reviewer briefs
 
-From Matt Pocock's `code-review` (MIT, see LICENSE). Each reviewer reads only its own section. You are a reviewer, never the agent that wrote the code; you get the diff command, the commit list, check output paths and your axis input, never the implementer's self-assessment.
+From Matt Pocock's `code-review` (MIT, see LICENSE). Each reviewer reads only its own section. You are a reviewer, never the agent that wrote the code; you get the diff command, the commit list, check output paths and your axis input, never the writer's self-assessment.
 
 ## Standards
 
@@ -16,4 +16,4 @@ Report: (a) requirements the spec asked for that are missing or partial; (b) beh
 
 ## Both (tiny diff)
 
-For a diff of about 20 changed lines or fewer at normal risk, one reviewer does both sections in one pass and reports them under `## Standards` and `## Spec`.
+For a diff of about 20 changed lines or fewer at normal risk, one reader does both sections in one pass and reports them under `## Standards` and `## Spec`.

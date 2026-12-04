@@ -7,7 +7,7 @@
 3. Pin current behavior before anything moves: a characterization test, snapshot, or equivalence script that covers the blast-radius safety fact. A type check is not a pin.
 4. Name the target shape as if built today (**Redesign from First Principles**). It must delete branches or states, not add indirection.
 5. Delete first: dead code, one-caller wrappers, orphan references (**Delete First**).
-6. Move in small steps that keep the pin green. Migrate every caller and delete the old API in the same ticket, no shims (**Migrate Callers Then Delete Legacy APIs**). Spot-check renames in strings and docs. Delegate mechanical edits to implementers (router **Subagents**).
+6. Move in small steps that keep the pin green. Migrate every caller and delete the old API in the same ticket, no shims (**Migrate Callers Then Delete Legacy APIs**). Spot-check renames in strings and docs. Delegate mechanical edits to writers (router **Subagents**).
 7. Prove behavior is unchanged on the real artifact: the pin, plus an equivalence check for larger moves (**Prove It Works**). If the diff doesn't lower reader load, revert it (**Minimize Reader Load**).
 8. Review per `<maestro dir>/../review/SKILL.md`. Commit a subtraction, then the reshape, on the run's own branch (`../worker.md`). Run the final gate (`<maestro dir>/playbooks/final-gate.md`).
 

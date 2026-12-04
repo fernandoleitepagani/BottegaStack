@@ -13,4 +13,4 @@ It installs all 20 skills from the root `plugin.json`. Uninstall with `codex plu
 
 ## Subagents
 
-Roles and tiers are in the router's **Subagents** table ([`skills/maestro/SKILL.md`](../../skills/maestro/SKILL.md#subagents)); this harness's models, spawn fields and paths are in [`skills/maestro/harness/codex.md`](../../skills/maestro/harness/codex.md).
+Roles and their model slots are in the router's **Subagents** table ([`skills/maestro/SKILL.md`](../../skills/maestro/SKILL.md#subagents)); this harness's models, spawn fields and paths are in [`skills/maestro/harness/codex.md`](../../skills/maestro/harness/codex.md).

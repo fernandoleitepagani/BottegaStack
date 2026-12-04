@@ -12,4 +12,4 @@ It installs all 20 skills from the root `plugin.json`. Uninstall with `agy plugi
 
 ## Subagents
 
-Roles and tiers are in the router's **Subagents** table ([`skills/maestro/SKILL.md`](../../skills/maestro/SKILL.md#subagents)); this harness's models, spawn fields and paths are in [`skills/maestro/harness/antigravity.md`](../../skills/maestro/harness/antigravity.md).
+Roles and their model slots are in the router's **Subagents** table ([`skills/maestro/SKILL.md`](../../skills/maestro/SKILL.md#subagents)); this harness's models, spawn fields and paths are in [`skills/maestro/harness/antigravity.md`](../../skills/maestro/harness/antigravity.md).

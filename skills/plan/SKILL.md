@@ -10,11 +10,11 @@ Turn the user's prompt into a spec they agree with. You interview; the user deci
 
 The grilling method is adapted from Matt Pocock's `grilling` and `to-spec` skills (github.com/mattpocock/skills, MIT).
 
-`<maestro dir>` is `../maestro` from this file, as an absolute path. Roles and tiers come from `<maestro dir>/SKILL.md` (**Subagents**); models from your harness file.
+`<maestro dir>` is `../maestro` from this file, as an absolute path. Roles and their model slots come from `<maestro dir>/SKILL.md` (**Subagents**); models from your harness file.
 
 ## 0. Size it
 
-Read the prompt and, through one or two explorer subagents (`<maestro dir>/playbooks/investigation.md`, **Briefing an explorer**), the code it touches. Then pick one:
+Read the prompt and, through one or two reader subagents (`<maestro dir>/playbooks/investigation.md`, **Briefing a reader**), the code it touches. Then pick one:
 
 - **Small.** It fits one session and has no open decisions. Say so, skip the spec, and route to the matching playbook through maestro's table (`<maestro dir>/SKILL.md`, **Route**).
 - **Plan.** One grilling session can settle it. Continue with step 1.
@@ -29,7 +29,7 @@ Keep built-in plan mode off: it pushes the agent to write a plan before the ques
 Work the decisions as a tree. A decision is on the **frontier** when every decision it depends on is settled.
 
 1. **Each round, ask the whole frontier directly in chat.** Number each question. Give your recommended answer and its reason in one line each, worded so that "yes" accepts it. Do not call interactive form/question tools; just ask clearly in your reply and stop.
-2. **Facts are not questions.** Anything the code, git, or docs can answer goes to an explorer subagent, never to the user. Ask the user only for product calls, preferences, priorities, and constraints.
+2. **Facts are not questions.** Anything the code, git, or docs can answer goes to a reader subagent, never to the user. Ask the user only for product calls, preferences, priorities, and constraints.
 3. **Ungrillable questions go to a prototype.** When the answer depends on seeing it (layout, feel, timing, which approach is faster), build a throwaway per `<maestro dir>/playbooks/prototype.md` and ask the user to react to it.
 4. **Push back.** If an answer conflicts with the code, an earlier answer, or the goal, say so with the evidence and ask again. "I don't know" is a valid answer: record it as an open question with your default.
 5. **Recompute the frontier** after each round and ask again. Grilling ends when the frontier is empty **and** the user confirms you share one understanding. Don't write the spec before that confirmation.
@@ -68,7 +68,7 @@ For efforts no single grilling session can settle. Adapted from Matt Pocock's `w
 
 1. **Name the destination** by grilling (step 1) until the end state is clear in one or two lines.
 2. **Chart the map** at `.bottega/plans/<slug>/map.md`: `## Destination`, `## Decisions so far`, `## Questions` (one line each: `Q<nn> <title> | type: grill, prototype, or research | blocked-by: Q<nn>`), `## Not yet clear` (fog you can't phrase as a question yet), `## Out of scope`.
-3. **Resolve research questions now,** in parallel, with explorer subagents. Write each answer under its question.
+3. **Resolve research questions now,** in parallel, with reader subagents. Write each answer under its question.
 4. **One question per session after that.** The user runs `/plan map <slug>`: load the map only, take the first unblocked open question, resolve it (grill, or prototype), record the answer under `## Decisions so far`, and graduate fog into new questions. Stop.
 5. **When no questions remain,** write `spec.md` from the map's decisions (step 2) and hand off to `/tickets`. A spec that still needs several sessions to build is fine: `/tickets` splits it.
 

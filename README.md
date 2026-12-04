@@ -2,7 +2,7 @@
 
 ![Linux](https://img.shields.io/badge/Linux-supported-FCC624?logo=linux&logoColor=black) ![macOS](https://img.shields.io/badge/macOS-supported-000000?logo=apple&logoColor=white)
 
-bottega is an agent workflow plugin for Claude Code (with experimental Antigravity CLI, Codex and OpenCode ports, #46) for one workflow: **plan, split into tickets, implement**. You write a prompt. The agent grills you until the plan is clear, splits it into tickets that each fit one fresh session, says what the orchestrator does and what each subagent does, orders the tickets into parallel waves, assigns an abstract model tier (`heavy`, `medium`, `standard`, `fast`) for each, then builds them one session at a time and proves every result.
+bottega is an agent workflow plugin for Claude Code (with experimental Antigravity CLI, Codex and OpenCode ports, #46) for one workflow: **plan, split into tickets, implement**. You write a prompt. The agent grills you until the plan is clear, splits it into tickets that each fit one fresh session, says what the orchestrator does and what each subagent does, orders the tickets into parallel waves, names the session model (`strong` or `everyday`) for each, then builds them one session at a time and proves every result.
 
 **credit.** bottega started as a Claude Code port of [pstack](https://github.com/cursor/plugins), the skill set written by [Lauren Tan (poteto)](https://x.com/poteto) for Cursor. The principles and much of the rule text come from her work, used under the MIT license (see [LICENSE](./LICENSE)). The grilling, spec, ticket-slicing and map ideas are adapted from Matt Pocock's [skills](https://github.com/mattpocock/skills) (MIT).
 
@@ -51,7 +51,7 @@ flowchart TD
     Prompt["Your prompt"] --> Maestro["/maestro (router)"]
     Maestro -->|"Small, clear change"| Playbook["Playbook (small fix, bug fix, feature, refactoring)"]
     Maestro -->|"Needs decisions or >1 session"| Plan["/plan (grill -> spec.md)"]
-    Plan --> Tickets["/tickets (waves, roles, tiers -> PLAN.md)"]
+    Plan --> Tickets["/tickets (waves, roles, session -> PLAN.md)"]
     Tickets -->|"Interactive: /clear + /model per ticket"| Impl["/implement (picks the ticket's playbook)"]
     Tickets -->|"Unattended queue"| Auto["/autopilot"]
     Auto --> Impl
@@ -59,7 +59,7 @@ flowchart TD
 
     subgraph RunLoop["Inside a playbook (one session = one vertical slice)"]
         direction TB
-        Start["bottega start (snapshot + acceptance conditions)"] --> Build["Explore, shape & delegate (implementer in worktree)"]
+        Start["bottega start (snapshot + acceptance conditions)"] --> Build["Explore, shape & delegate (writer in worktree)"]
         Build --> Review["/review (Spec + Standards; high risk adds /blast-radius or /swarm)"]
         Review --> Gate["bottega verify (checks, scope, proofs, review)"]
     end
@@ -84,9 +84,9 @@ Small, clear changes skip the plan: `/maestro fix the off-by-one in pagination` 
 Each ticket file carries:
 
 - what to build (one vertical slice) and acceptance criteria written as runnable checks
-- what the orchestrator does itself, and a table of subagents: role (explorer, implementer, reviewer, verifier), abstract tier, task, write scope, and which run together
+- what the orchestrator does itself, and a table of subagents: role (writer, or reader exploring or checking), task, write scope, and which run together
 - blocked by and wave: `PLAN.md` lists which tickets can run in parallel and which must wait
-- the orchestrator tier (`heavy`, `medium`, or `standard`, translated per harness in each harness file's **Models** table) and why
+- the session model (`strong` or `everyday`, named per harness in each harness file's **Models** table) and why
 
 New here? The [bottega guide](./docs/guide/README.md) walks through it with real prompts.
 
@@ -102,7 +102,7 @@ New here? The [bottega guide](./docs/guide/README.md) walks through it with real
 | [`/triage`](./skills/triage/SKILL.md) | working with more than one bug report, issue, or PR; clusters by shared root cause, flags non-repros, and routes each cluster. |
 | [`/plan`](./skills/plan/SKILL.md) | work needs decisions or more than one session. Grills you into a spec; map mode for efforts too big to settle at once. |
 | [`/sharpen`](./skills/sharpen/SKILL.md) | strip vague adjectives from a prompt or spec into concrete, testable claims and explicit non-goals. |
-| [`/tickets`](./skills/tickets/SKILL.md) | you have a spec and want session-sized tickets with roles, waves and abstract model tiers. |
+| [`/tickets`](./skills/tickets/SKILL.md) | you have a spec and want session-sized tickets with roles, waves and a session model. |
 | [`/implement`](./skills/implement/SKILL.md) | you have a ticket. Picks the playbook for its kind: small fix, bug fix, feature or refactoring. |
 | [`/ship`](./skills/ship/SKILL.md) | commit, open a PR, and either babysit CI/review bots to merge (`/ship full`) or open a Draft PR and stop (`/ship stop`). |
 | [`/autopilot`](./skills/autopilot/SKILL.md) | run a task, ticket queue (`PLAN.md`), or standing program unattended until checkable exit conditions pass; asks upfront whether to auto-merge or stop at verified PRs. |
@@ -114,34 +114,32 @@ New here? The [bottega guide](./docs/guide/README.md) walks through it with real
 | [`/wizard`](./skills/wizard/SKILL.md) | a step needs your hands: a dashboard, an API key, a CI secret, a cutover. Writes a script that walks you through it and saves the values. |
 | [`/review`](./skills/review/SKILL.md) | review a finished diff on two axes in parallel, Spec and Standards, then verify findings and fix. Every code playbook runs it. |
 | [`/blast-radius`](./skills/blast-radius/SKILL.md) | "what could this break?": finds breakage outside the diff and proves the one fact the change is safe because of. |
-| [`/swarm`](./skills/swarm/SKILL.md) | fan out parallel workers and merge one report; also the high-risk verifier swarm for a large diff. |
-| [`/setup-bottega`](./skills/setup-bottega/SKILL.md) | pick a model and effort for every role at each difficulty; writes `~/.bottega/models.md`. |
+| [`/swarm`](./skills/swarm/SKILL.md) | fan out parallel workers and merge one report; also the high-risk checking swarm for a large diff. |
+| [`/setup-bottega`](./skills/setup-bottega/SKILL.md) | change the `writer`, `explore` or `check` model for this harness; writes `~/.bottega/models.md`. |
 
 `/maestro` is a router: it picks one **playbook** per task from [`skills/maestro/playbooks/`](./skills/maestro/playbooks/) and loads only that one (small fix, bug fix, feature, refactoring, figure it out, investigation, prototype, pause safely, session pickup, worktree cleanup, authoring a skill), and the code playbooks end at the shared final-gate playbook. Delegates read [`worker.md`](./skills/maestro/worker.md); the 18 principles are one page, [`principles.md`](./skills/maestro/principles.md). `/review`, `/blast-radius`, `/swarm` and `/setup-bottega` are skills of their own, called by the playbooks or by you.
 
 ## risk and the final gate
 
-Each run states a risk, `normal` or `high`, and risk only goes up during a run. High risk raises subagent effort and hardens the review: a small diff gets a blast-radius check that proves the one fact it's safe because of, a larger one a swarm of verifiers, and a finding counts only when a run proves it.
+Each run states a risk, `normal` or `high`, and risk only goes up during a run. High risk asks for a `strong` session (which checks inherit) and hardens the review: a small diff gets a blast-radius check that proves the one fact it's safe because of, a larger one a swarm of checking readers, and a finding counts only when a run proves it.
 
 Every change ends at the final gate. `bottega verify` runs the checks and records them, with the review verdict, against a fingerprint of the working tree, so any later edit makes both stale. It wants a proof for each numbered condition, checks that every changed file matches a specific `--expect` pattern (rejecting catch-all globs like `*`), and decides: exit 0 allows APPROVE, exit 1 is ESCALATE (your decision), exit 2 means the run is incomplete and names the next step. `bottega status` shows what is missing and the next command. The gate stops shortcuts; it is not a security boundary, since an agent that can write files could forge its ledger. A waiver needs your words and is echoed for verification. Fix rounds stop at 2. `bottega ship --ready` blocks one-way-door paths and destructive SQL diffs, forcing them to a Draft PR.
 
-## delegates
+## subagents
 
-Implementers, reviewers and verifiers are the harness's own general-purpose subagents. Each brief's first line makes the delegate read `skills/maestro/worker.md` before any work: scope, commits, the no-comments rule and its self-check, verification, and the report format. Explorers are the harness's read-only subagents. The per-harness names live in [`skills/maestro/harness/`](./skills/maestro/harness/).
+Three roles: the orchestrator (your session), **writers** (the only role that edits the change) and **readers**, which explore or check and never edit the change. Writers and checking readers are the harness's own general-purpose subagents. Each brief's first line makes the subagent read `skills/maestro/worker.md` before any work: scope, commits, the no-comments rule and its self-check, verification, and the report format. Exploring readers are the harness's read-only subagents. The per-harness names live in [`skills/maestro/harness/`](./skills/maestro/harness/).
 
 ## models
 
-Roles use 4 abstract tiers (`heavy`, `medium`, `standard`, `fast`) per difficulty, in the router's **Subagents** table ([`skills/maestro/SKILL.md`](./skills/maestro/SKILL.md#subagents)), translated per harness in each [harness file](./skills/maestro/harness/)'s **Models** table.
+Three slots, set per harness in each [harness file](./skills/maestro/harness/)'s **Models** table and listed in the router's **Subagents** table ([`skills/maestro/SKILL.md`](./skills/maestro/SKILL.md#subagents)):
 
-| role | simple (small fix) | medium (normal risk) | hard (high risk) |
-|---|---|---|---|
-| orchestrator | `standard` | `standard` or `medium` (per ticket) | `heavy` |
-| explorer | `fast` | `fast` | `fast` |
-| implementer | (inline) | `standard` | `medium` |
-| reviewer | `standard` | `standard` | `medium` |
-| verifier | `standard` | `standard` | `heavy` |
+| slot | role | default |
+|---|---|---|
+| `writer` | writes code | a mid model (`sonnet` on Claude Code) |
+| `explore` | reader: maps and researches | a cheap model (`haiku`) |
+| `check` | reader: reviews and proves | `inherit`: your session's model |
 
-Run `/setup-bottega` (or `/maestro setup`) to pick a model and effort for every role at each difficulty; it writes `~/.bottega/models.md`, the one model file every harness reads. Effort ceiling: never `xhigh` or `max`.
+The orchestrator is your `/model`: each ticket says `strong` or `everyday`, and checks inherit it, so a high-risk ticket on a strong session gets strong checks. A check never runs on the writer's model. Bottega sets no effort. To change a slot, run `/setup-bottega` (or `/maestro setup`); it writes this harness's section of `~/.bottega/models.md`.
 
 ## principles
 

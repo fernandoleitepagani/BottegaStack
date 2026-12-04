@@ -67,7 +67,7 @@ When you're back, ask for the run in review form:
 /maestro catch me up on what you did last night, and show me the decision trail
 ```
 
-At high risk, a fresh `reviewer` reads the trail and the transcript before the reply, and the reply ends with an Attention section listing what deserves your scrutiny. Read that section first, then the log rows it points at. You're auditing decisions, not re-reading the whole night.
+At high risk, a fresh checking `reader` reads the trail and the transcript before the reply, and the reply ends with an Attention section listing what deserves your scrutiny. Read that section first, then the log rows it points at. You're auditing decisions, not re-reading the whole night.
 
 For a quick status instead of an audit, ask "catch me up" in the chat that ran the work (**Catch-up** in [`playbooks/investigation.md`](../../skills/maestro/playbooks/investigation.md)). It reads only, and tells you in plain words what changed since your last message, with any small diagrams the work produced. Then it lists each call waiting on you, such as a merge, an approval, or a choice between options, with its pick, the evidence, and the risk, so you can decide from the reply alone.
 
@@ -75,7 +75,7 @@ For a quick status instead of an audit, ask "catch me up" in the chat that ran t
 
 The contract above drives one task to one finish condition. Some nights hold more, a queue of independent changes or a whole program. Two modes of `/autopilot` scale the same trust up.
 
-[`/autopilot`](../../skills/autopilot/SKILL.md) in `queue` mode with `/ship full` runs a queue of independent PRs to merged. The orchestrator drives each unit in its own worktree, delegating leaf implementers and fresh reviewers, and only a clean verdict on the patch that merges authorizes the merge:
+[`/autopilot`](../../skills/autopilot/SKILL.md) in `queue` mode with `/ship full` runs a queue of independent PRs to merged. The orchestrator drives each unit in its own worktree, delegating leaf writers and fresh checking readers, and only a clean verdict on the patch that merges authorizes the merge:
 
 ```text
 /maestro full autopilot on this queue. each item is independent. i want them merged by morning.
@@ -87,7 +87,7 @@ With `/ship stop`, it runs the same queue without merging. You wake up to verifi
 /maestro autopilot these five changes, but don't merge. i'll land them in the morning.
 ```
 
-[`/autopilot`](../../skills/autopilot/SKILL.md) in `program` mode is for a program that outlives any single session: multi-day, many stacked PRs, coordinated from one standing orchestrator chat that delegates all writes to leaf implementers in isolated worktrees. If one session could finish the work, `/autopilot` routes you back to `task` mode:
+[`/autopilot`](../../skills/autopilot/SKILL.md) in `program` mode is for a program that outlives any single session: multi-day, many stacked PRs, coordinated from one standing orchestrator chat that delegates all writes to leaf writers in isolated worktrees. If one session could finish the work, `/autopilot` routes you back to `task` mode:
 
 ```text
 /maestro orchestrate the store migration. own it until every package is converted and merged. i'll check in twice a day.
@@ -95,7 +95,7 @@ With `/ship stop`, it runs the same queue without merging. You wake up to verifi
 
 ## Run a ticket plan overnight
 
-A `PLAN.md` from `/tickets` is a ready-made queue. The orchestrator drives each ticket in wave order in its own worktree, delegating leaf implementers and reviewers:
+A `PLAN.md` from `/tickets` is a ready-made queue. The orchestrator drives each ticket in wave order in its own worktree, delegating leaf writers and readers:
 
 ```text
 /maestro run .bottega/plans/team-workspaces/PLAN.md unattended. /ship stop, don't merge. keep a decision log.
@@ -106,7 +106,7 @@ A `PLAN.md` from `/tickets` is a ready-made queue. The orchestrator drives each 
 Several runs can go at once, each in its own worktree on its own branch. Worktree runs share CPU, ports, and disk, so cap the fan-out at a handful. A few habits help:
 
 - Give each body of work its own chat and worktree, such as a feature, a migration, a perf push, or a tech-debt cleanup.
-- Give each PR independent reviewers before it merges, and let `/autopilot`'s `queue` mode carry the queue.
+- Give each PR independent checking readers before it merges, and let `/autopilot`'s `queue` mode carry the queue.
 - Plan big efforts with `/plan` and `/tickets` first, so each run gets a ticket sized for one session.
 
 One prompt can carry a whole effort, from research through execution:

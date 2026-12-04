@@ -6,23 +6,23 @@ Bottega's skills use harness-neutral words. Read this file once per session, bef
 
 | Bottega says | Claude Code |
 |---|---|
-| spawn an **explorer** (read-only) | `Agent` with `subagent_type: "Explore"`; the brief also says "do not edit files", and you check `git status` after |
-| spawn a **delegate** (implementer, reviewer, verifier) | `Agent` with `subagent_type: "general-purpose"`; the brief's first line is `Read <maestro dir>/worker.md before starting.` |
+| spawn a **reader** to explore | `Agent` with `subagent_type: "Explore"`; the brief also says "do not edit files", and you check `git status` after |
+| spawn a **writer**, or a **reader** to check | `Agent` with `subagent_type: "general-purpose"`; the brief's first line is `Read <maestro dir>/worker.md before starting.` |
 | in **its own worktree** | `isolation: "worktree"` |
 | in the **background** | the default; you are notified when it finishes |
-| the role's **model and effort** | `model` (`opus`, `sonnet`, `haiku`, `fable`) and `effort` (`low`, `medium`, `high`) on the `Agent` call |
+| the role's **model** | `model` on the `Agent` call (**Models** below); `effort` only when the slot names one |
 | **inherit** | omit `model` |
 
 ## Models
 
-| Tier | Model and effort |
+| Slot | Model |
 |---|---|
-| **`heavy`** | `opus` `medium` |
-| **`medium`** | `opus` `low` |
-| **`standard`** | `sonnet` `medium` |
-| **`fast`** | `haiku` `high` |
+| **`writer`** | `sonnet` |
+| **`explore`** | `haiku` |
+| **`check`** | `inherit` (omit `model`) |
+| your **session** (`/model`) | `strong`: `opus` high; `everyday`: `opus` medium (not `sonnet`: checks inherit it, and the writer is `sonnet`) |
 
-Tiers per role and difficulty are in the router's **Subagents** table; `~/.bottega/models.md` overrides any cell.
+Slots per role are in the router's **Subagents** table; this harness's section of `~/.bottega/models.md` overrides any slot.
 
 ## Tools and commands
 

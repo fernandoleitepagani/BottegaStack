@@ -6,24 +6,24 @@ Bottega's skills use harness-neutral words. Read this file once per session, bef
 
 | Bottega says | Antigravity CLI |
 |---|---|
-| spawn an **explorer** (read-only) | the native subagent tool with `TypeName: research`, `Workspace: inherit`; the brief says "do not edit files" |
-| spawn a **delegate** (implementer, reviewer, verifier) | `TypeName: self`, `Workspace: share`; the brief's first line is `Read <maestro dir>/worker.md before starting.` |
+| spawn a **reader** to explore | the native subagent tool with `TypeName: research`, `Workspace: inherit`; the brief says "do not edit files" |
+| spawn a **writer**, or a **reader** to check | `TypeName: self`, `Workspace: share`; the brief's first line is `Read <maestro dir>/worker.md before starting.` |
 | in **its own worktree** | `Workspace: branch` |
 | in the **background** | reactive wakeup; never poll |
-| the role's **model and effort** | **Models** below |
+| the role's **model** | **Models** below |
 
 ## Models
 
-| Tier | `Model` (*check*) |
+| Slot | Model |
 |---|---|
-| **`heavy`** | `pro` |
-| **`medium`** | `pro` |
-| **`standard`** | `flash` |
-| **`fast`** | `flash_lite` |
+| **`writer`** | `hydrogen` |
+| **`explore`** | `hydrogen` |
+| **`check`** | `inherit` (the session's model and effort) |
+| your **session** (`/model`) | `strong`: Neon or Carbon at medium or high; `everyday`: Neon low |
 
-These values come from one user's run report (2026-11-30: `invoke_subagent` takes `inherit`, `flash_lite`, `flash` or `pro`, and no effort). **The tool in your session decides:** if it lists other values, use those. Drop any effort from `~/.bottega/models.md` when the tool has no such field, and if a model there isn't accepted, use this table and tell the user to rerun `/maestro setup`.
+`invoke_subagent` takes a keyword, not a model name, and no effort: pass `Model: flash` for `hydrogen` (it runs Gemini 4 Hydrogen at high effort) and `Model: inherit` for the session. Any other model, or any effort, can only run as the session model: use `inherit` and say so once.
 
-Tiers per role and difficulty are in the router's **Subagents** table; `~/.bottega/models.md` overrides any cell.
+Slots per role are in the router's **Subagents** table; this harness's section of `~/.bottega/models.md` overrides any slot.
 
 ## Tools and commands
 

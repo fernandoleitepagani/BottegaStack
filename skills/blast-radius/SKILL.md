@@ -35,7 +35,7 @@ Step 4 is usually one small script that imports the same library the app ships a
 3. Look where grep stops. Read the source of the library you call, and check its pinned version and any local patch. Work out when things run: microtasks, unmount and teardown, Solid versus React. Follow what a symbol search misses: the JSON an API returns, a DB column, a wire format, another language reading the same bytes, a feature flag, code three hops downstream.
 4. Be honest about each risk. Give it a real chance of happening and a real cost if it does. Keep the risks you confirmed. List the ones you checked and cleared separately. Cite a real `file:line`, a search that finds nothing is still an answer, and never make up a caller or an API.
 5. Prove the one fact. Write a script or test that runs the real code, run it, and paste what happened.
-6. For a big or wide change, run a coverage swarm (`../swarm/SKILL.md`) with one verifier per area of risk, and merge their risks into one list.
+6. For a big or wide change, run a coverage swarm (`../swarm/SKILL.md`) with one checking reader per area of risk, and merge their risks into one list.
 
 ## What to hand back
 
@@ -59,6 +59,6 @@ Adapted from pstack's `blast-radius` (MIT, see LICENSE). These rules take preced
   3. When the user asks "what could this break", "blast radius of X", or to crossfire a small diff they don't trust.
 
   Normal-risk features and bug fixes confined to their own code skip it.
-- **Who runs it.** One fresh delegate on the verifier role (router **Subagents**; `heavy` at high risk, `standard` otherwise), in its own worktree when its proof script needs files. Proof scripts stay in scratch or the worktree, never in the diff.
+- **Who runs it.** One fresh reader on the check job (router **Subagents**), in its own worktree when its proof script needs files. Proof scripts stay in scratch or the worktree, never in the diff.
 - **`how` and `why`** are bottega's `../maestro/playbooks/investigation.md`. The Solid and React note in step 3 stands for whatever framework the repo uses.
 - **Verdict for the gate** (high-risk review only): record it with `bottega review` per `../maestro/playbooks/final-gate.md` (**Crossfire row**). PASS and FAIL follow that section's rule. Confirmed risks go to `../review/SKILL.md` **Verify findings**, then `../review/fix.md`; after a fix round, run it again on the new diff and record that.

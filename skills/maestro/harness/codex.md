@@ -6,22 +6,22 @@ Bottega's skills use harness-neutral words. Read this file once per session, bef
 
 | Bottega says | Codex |
 |---|---|
-| spawn an **explorer** (read-only) | Codex's native subagent tool, read-only sandbox; the brief says "do not edit files" (*check* the tool name) |
-| spawn a **delegate** (implementer, reviewer, verifier) | the native subagent tool; the brief's first line is `Read <maestro dir>/worker.md before starting.` |
+| spawn a **reader** to explore | Codex's native subagent tool, read-only sandbox; the brief says "do not edit files" (*check* the tool name) |
+| spawn a **writer**, or a **reader** to check | the native subagent tool; the brief's first line is `Read <maestro dir>/worker.md before starting.` |
 | in **its own worktree** | a separate git worktree per parallel writer |
 | in the **background** | the native subagent tool's background mode when it has one; otherwise spawn and wait, one at a time |
-| the role's **model and effort** | **Models** below |
+| the role's **model** | **Models** below |
 
 ## Models
 
-| Tier | Model and effort |
+| Slot | Model |
 |---|---|
-| **`heavy`** | `sol` `high` |
-| **`medium`** | `sol` `medium` |
-| **`standard`** | `sol` `low` or `terra` `medium` |
-| **`fast`** | `luna` `high` |
+| **`writer`** | `terra` |
+| **`explore`** | `luna` |
+| **`check`** | `inherit` (leave the model unset) |
+| your **session** (`/model`) | `strong`: `sol` high; `everyday`: `sol` low (not `terra`: checks inherit it, and the writer is `terra`) |
 
-Tiers per role and difficulty are in the router's **Subagents** table; `~/.bottega/models.md` overrides any cell.
+Slots per role are in the router's **Subagents** table; this harness's section of `~/.bottega/models.md` overrides any slot.
 
 ## Tools and commands
 

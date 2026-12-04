@@ -21,7 +21,7 @@ Follow-ups can be short: "continue", "do ticket 3", "new task: ...".
 
 ## What every run shares
 
-- **Subagents do the bulk.** The orchestrator decides, writes briefs, reviews diffs, and runs the gate. Explorers read, implementers write, reviewers review.
+- **Subagents do the bulk.** The orchestrator decides, writes briefs, reviews diffs, and runs the gate. Writers edit the change; readers explore or check it and never edit it.
 - **Context is watched.** When a session's context is nearly full, it writes a handoff, and you `/clear` and resume.
 - **The final gate.** Every change ends in APPROVE or ESCALATE, decided by `bottega verify` from recorded checks, proofs and a review, not by the agent's confidence.
 - **Autonomy.** Reversible work goes ahead without asking. Force-pushes to branches the run didn't create, deploys, data deletion and customer messages always pause.

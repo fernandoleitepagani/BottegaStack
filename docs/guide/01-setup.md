@@ -25,15 +25,14 @@ OpenCode installs through Vercel's `skills` CLI into `~/.config/opencode/skills/
 
 ## Pick your models
 
-The defaults need no setup. Roles map to 4 abstract tiers (`heavy`, `medium`, `standard`, `fast`) in the router's **Subagents** table ([`skills/maestro/SKILL.md`](../../skills/maestro/SKILL.md#subagents)) and translate per harness (Claude Code, Antigravity CLI, Codex, OpenCode) in each harness file's **Models** table ([`skills/maestro/harness/`](../../skills/maestro/harness/)):
+The defaults need no setup. Each role has one model slot, listed in the router's **Subagents** table ([`skills/maestro/SKILL.md`](../../skills/maestro/SKILL.md#subagents)) and named per harness (Claude Code, Antigravity CLI, Codex, OpenCode) in each harness file's **Models** table ([`skills/maestro/harness/`](../../skills/maestro/harness/)):
 
-- **orchestrator**: the session you type in. Each ticket names an abstract tier (`standard`, `medium`, or `heavy`), and you set your session model when starting that ticket.
-- **explorer**: read-only mapping and research (`fast`).
-- **implementer**: writes code and tests (`standard`; `medium` at high risk).
-- **reviewer**: reviews the finished diff (`standard`; `medium` at high risk).
-- **verifier**: blast-radius checks and swarm repros (`standard`; `heavy` at high risk).
+- **orchestrator**: the session you type in, on your `/model`. Each ticket says `strong` or `everyday`; the harness file names the model for each.
+- **writer** (`writer` slot): writes code and tests, the only role that edits the change. A mid model (`sonnet` on Claude Code).
+- **reader**, exploring (`explore` slot): read-only mapping and research. A cheap model (`haiku`).
+- **reader**, checking (`check` slot): reviews the finished diff, blast-radius checks and swarm repros. `inherit`: it runs on your session's model, so a strong session means strong checks, and it never runs on the writer's model.
 
-To choose your own, run `/maestro setup`. It detects your models, asks for a budget (large, medium or small), shows every role at each difficulty (simple, medium, hard), and writes `~/.bottega/models.md`. Effort ceiling: never `xhigh` or `max`. Bottega's scripts make `.bottega/` ignore itself, so there is nothing to add to your git excludes.
+Bottega sets no effort: `inherit` takes your session's, and the other slots use the model's default. To change a slot, run `/maestro setup`: it shows the three slots, asks once, and writes this harness's section of `~/.bottega/models.md`. Bottega's scripts make `.bottega/` ignore itself, so there is nothing to add to your git excludes.
 
 ## Add a verification skill
 
@@ -49,9 +48,8 @@ An edit to the model file (`~/.bottega/models.md`) applies to new sessions.
 
 bottega spends extra tokens on subagents and review. That's the price of the rigor. To spend fewer:
 
-- Pick cheaper models or lower effort in the model file. A strong model in the main chat with cheaper, faster models in the code roles is a good split.
-- Rerun `/maestro setup` with a smaller budget, or lower single cells. `fast` and `standard` tiers cost far less than `heavy`.
-- Run `standard`-tier tickets on your `standard` model. `/tickets` marks which ones need `medium` or `heavy`.
+- Run `everyday` tickets on your `everyday` model. `/tickets` marks which ones need `strong`, and checks inherit the session, so this one choice sets most of the cost.
+- Keep `writer` and `explore` on mid and cheap models; they do most of the writing and reading.
 - Save `/maestro` for work that needs rigor. A small, obvious edit doesn't.
 
 ## Run your first task
@@ -62,7 +60,7 @@ Pick something real but small, and describe it the way you'd describe it to a co
 /maestro add a --json flag to this command. text output stays byte-identical. verify both.
 ```
 
-That fits one session, so `/maestro` routes it straight to the feature playbook. Watch the todo list: it shows what the orchestrator does itself and what it hands to explorers, an implementer, and a reviewer. The run ends at the final gate with the evidence for each check.
+That fits one session, so `/maestro` routes it straight to the feature playbook. Watch the todo list: it shows what the orchestrator does itself and what it hands to readers and a writer. The run ends at the final gate with the evidence for each check.
 
 From here you can type normal follow-ups. To keep `/maestro` in effect for the whole project, add a one-line pointer to your `CLAUDE.md`, such as "Work in the `/maestro` style", and re-invoke `/maestro` when the chat drifts. Typing `/maestro` attaches the skill to one message, and it fades as the chat moves on.
 

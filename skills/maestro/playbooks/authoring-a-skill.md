@@ -7,7 +7,7 @@
 3. Validate: frontmatter has `name` (matching the directory) and `description`; every referenced file exists; every relative link resolves; the repo's own skill lint passes if it has one.
 4. Run it through `/unslop` (`../../unslop/SKILL.md`).
 5. When the change is structural, try the skill on one real task and keep the output as the proof. Skip for wording changes.
-6. One fresh reviewer checks the diff (`../../review/briefs.md`, **Both**); record the verdict with `bottega review`. Run the final gate (`<maestro dir>/playbooks/final-gate.md`), then `/ship` when asked.
+6. One fresh checking reader checks the diff (`../../review/briefs.md`, **Both**); record the verdict with `bottega review`. Run the final gate (`<maestro dir>/playbooks/final-gate.md`), then `/ship` when asked.
 
 When in doubt, delete. A workflow you keep repeating that no skill captures is a proposal for a new skill, not a longer one.
 

@@ -11,7 +11,7 @@ You are the router. Pick one playbook or skill per task and read only that one; 
 - Playbooks: `playbooks/<name>.md` next to this file.
 - Skills: `../<name>/SKILL.md`, always the sibling folder of this one. Other skill packs reuse names such as `implement` and `triage`; never load those instead. Read its `SKILL.md` and follow it (your harness file says how a bundled skill is run).
 - `<maestro dir>` is the absolute directory of this file.
-- **Harness words.** Skills say *explorer*, *delegate*, *its own worktree*, *todo list*, *ask the user* and *transcripts*. Before your first spawn, read `harness/<your harness>.md` (`claude-code`, `antigravity`, `codex`, `opencode`) once; it maps each word to this harness. Every harness shares `/clear` (fresh session) and `/model` (session model), and the model file is `~/.bottega/models.md`.
+- **Harness words.** Skills say *reader*, *writer*, *its own worktree*, *todo list*, *ask the user* and *transcripts*. Before your first spawn, read `harness/<your harness>.md` (`claude-code`, `antigravity`, `codex`, `opencode`) once; it maps each word to this harness. Every harness shares `/clear` (fresh session) and `/model` (session model), and the model file is `~/.bottega/models.md`.
 
 ## Route
 
@@ -38,7 +38,7 @@ Restate the goal in one line: the problem, and the smallest change you expect to
 | Run while the user is away, or run a ticket plan unattended | `/autopilot` (`../autopilot/SKILL.md`) |
 | Write or change a skill | `playbooks/authoring-a-skill.md` |
 | Clean up worktrees | `playbooks/worktree-cleanup.md` |
-| Configure which models and efforts bottega uses (`/maestro setup`) | `/setup-bottega` (`../setup-bottega/SKILL.md`) |
+| Configure which models bottega uses (`/maestro setup`) | `/setup-bottega` (`../setup-bottega/SKILL.md`) |
 | Anything else a skill covers: a rough idea (`/reframe`), several reports (`/triage`), a repeated mistake (`/correct`, `/correct scan`), prose (`/unslop`), UI direction (`/frontend-design`), proving or keeping app behavior verifiable (`/create-verification-skill`, `/maintain-verification-skill`), a step only the user can do (`/wizard`), a two-axis review (`/review`), a parallel fan-out (`/swarm`) | the skill at `../<name>/SKILL.md`; its `description` says when it fits |
 | A docs or config change with no runtime effect | the light route below |
 
@@ -58,7 +58,7 @@ Act when you are at least 95% sure what the user wants. Below that, observe what
 
 ## Risk
 
-**High** when the change touches auth, security, money, data migrations or deletion, schema drops, concurrency, a breaking public API, destructive infra or deploy scripts, or anything hard to undo (one-way doors), or when the user says so. This is the one list of one-way doors; `/ship` and `/autopilot` link here. Otherwise **normal** (two-way doors). Risk only rises during a run; say when and why, and move from `small-fix` to the full playbook when it does. It picks the column of the role table, turns on the high-risk review (blast radius or a verifier swarm), and forces one-way doors to `/ship stop` (draft PR).
+**High** when the change touches auth, security, money, data migrations or deletion, schema drops, concurrency, a breaking public API, destructive infra or deploy scripts, or anything hard to undo (one-way doors), or when the user says so. This is the one list of one-way doors; `/ship` and `/autopilot` link here. Otherwise **normal** (two-way doors). Risk only rises during a run; say when and why, and move from `small-fix` to the full playbook when it does. It turns on the high-risk review (blast radius or a checking swarm), and forces one-way doors to `/ship stop` (draft PR).
 
 ## Autonomy
 
@@ -70,19 +70,21 @@ Prefer CLIs (`git`, `gh`, project scripts) over MCP tools; ask once per MCP serv
 
 ## Subagents
 
-Before your first spawn, read your harness file (`harness/<your harness>.md`: how to spawn, and its **Models** table) and `~/.bottega/models.md` (from `/setup-bottega`) if present; a line there overrides the defaults below.
+Before your first spawn, read your harness file (`harness/<your harness>.md`: how to spawn, and its **Models** table) and your harness's section of `~/.bottega/models.md` (from `/setup-bottega`) if present; a slot there overrides the harness default.
 
-| Role | Used for | Simple (small fix) | Medium (normal risk) | Hard (high risk) |
-|---|---|---|---|---|
-| **orchestrator** | the session itself | `standard` | per ticket (`standard` / `medium`) | `heavy` |
-| **explorer** | read-only mapping, tracing, research | `fast` | `fast` | `fast` |
-| **implementer** | code and tests in one scope | inline | `standard` | `medium` |
-| **reviewer** | `/review`, PR verification | `standard` | `standard` | `medium` |
-| **verifier** | `/blast-radius`, `/swarm` slices and repros | `standard` | `standard` | `heavy` |
+| Role | Used for | Model slot |
+|---|---|---|
+| **orchestrator** | the session itself; small fixes inline | your `/model` (the ticket's `Session` says `strong` or `everyday`) |
+| **writer** | code and tests in one scope; the only role that edits the change | `writer`: a mid model |
+| **reader**, explore | read-only mapping, tracing, research, swarm slices that only read | `explore`: a cheap model |
+| **reader**, check | `/review`, `/blast-radius`, checking-swarm slices, repros, PR verification; never wrote the code it checks | `check`: `inherit` (the session's model) |
 
-- Pick the lowest tier that stays precise; lower effort one step for routine work, never raise it, and never use `xhigh` or `max`.
-- Every spawn sets the model and effort for its role and difficulty, passes file pointers instead of pasted context, and runs a writer in its own worktree beside another writer.
-- Every delegate brief's first line is `Read <maestro dir>/worker.md before starting.` Read `worker.md` yourself when you write code (small-fix carries the four rules it needs inline).
+- Risk changes no slot. A high-risk run gets a strong checker by running on a `strong` session model, since checks inherit it.
+- Bottega sets no effort. A subagent on `inherit` gets the session's effort; any other slot runs at the model's default, or at an effort the user wrote into the slot (`check: opus high`, never `xhigh` or `max`).
+- A check runs on a different model from the code's writer. If the `writer` slot names the session's own model, say so once; after an inline small fix both are the session model, which is accepted.
+- Every spawn passes file pointers instead of pasted context, and runs a writer in its own worktree beside another writer.
+- A reader never edits the change; a checking reader may write repros and scratch files in its own worktree or temp dir. A model file without a `## <harness>` section, or with the older per-difficulty lines, is ignored: say so once and suggest `/setup-bottega`.
+- Every writer's and checking reader's brief's first line is `Read <maestro dir>/worker.md before starting.` Read `worker.md` yourself when you write code (small-fix carries the four rules it needs inline).
 - Fresh subagents by default: a fix round, follow-up, retry or next queue item goes to a new one with the original brief, later directives, and the prior report and branch.
 - More than one in parallel follows `/swarm` (`../swarm/SKILL.md`). Ask before spawning more than 3 at once, unless a full-autonomy grant covers it.
 - You own every subagent's work: read the diff, write your own summary.

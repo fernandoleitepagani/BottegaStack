@@ -6,24 +6,24 @@ Bottega's skills use harness-neutral words. Read this file once per session, bef
 
 | Bottega says | OpenCode |
 |---|---|
-| spawn an **explorer** (read-only) | the native subagent (task) tool with a read-only agent; the brief says "do not edit files" (*check* the agent name) |
-| spawn a **delegate** (implementer, reviewer, verifier) | the native subagent tool; the brief's first line is `Read <maestro dir>/worker.md before starting.` |
+| spawn a **reader** to explore | the native subagent (task) tool with a read-only agent; the brief says "do not edit files" (*check* the agent name) |
+| spawn a **writer**, or a **reader** to check | the native subagent tool; the brief's first line is `Read <maestro dir>/worker.md before starting.` |
 | in **its own worktree** | a separate git worktree per parallel writer |
 | in the **background** | the native subagent tool's background mode when it has one; otherwise spawn and wait, one at a time |
-| the role's **model and effort** | **Models** below, as `provider/model` |
+| the role's **model** | **Models** below, as `provider/model` |
 
 ## Models
 
-| Tier | Model and effort |
+| Slot | Model |
 |---|---|
-| **`heavy`** | `opus` `medium` |
-| **`medium`** | `opus` `low` |
-| **`standard`** | `deepseek v4.1 flash`* |
-| **`fast`** | `glm-5.3-flash`* |
+| **`writer`** | `deepseek v4.1 flash`* |
+| **`explore`** | `glm-5.3-flash`* |
+| **`check`** | `inherit` (leave the model unset) |
+| your **session** (`/model`) | `strong`: `opus`; `everyday`: `sonnet` |
 
 `*` marks a non-Anthropic model: try the free version first, then OpenCode Go's if it is unavailable or rate-limited.
 
-Tiers per role and difficulty are in the router's **Subagents** table; `~/.bottega/models.md` overrides any cell.
+Slots per role are in the router's **Subagents** table; this harness's section of `~/.bottega/models.md` overrides any slot.
 
 ## Tools and commands
 

@@ -1,10 +1,10 @@
 # Worker
 
-Shared rules for the `/maestro` orchestrator and every delegate it spawns. The orchestrator's routing, autonomy, subagent and reply rules live in `SKILL.md` next to this file. A delegate does not need them.
+Shared rules for the `/maestro` orchestrator and every writer and checking reader it spawns. The orchestrator's routing, autonomy, subagent and reply rules live in `SKILL.md` next to this file. A subagent does not need them.
 
-## Your role as a delegate
+## Your role as a subagent
 
-- Do the one task in your brief. The orchestrator owns the ticket, the todo list, the plan, and every other spawn. Never run `/plan`, `/tickets` or `/implement` yourself, and never act as the orchestrator.
+- Do the one task in your brief. A reader never edits the change; repros and scratch files stay in its own worktree or temp dir. The orchestrator owns the ticket, the todo list, the plan, and every other spawn. Never run `/plan`, `/tickets` or `/implement` yourself, and never act as the orchestrator.
 - Restate the goal from your brief in one line before you start.
 - Stay inside the scope the brief names. Anything outside it goes in your report under **Open**, not into the diff.
 
@@ -17,7 +17,7 @@ When a principle from `<maestro dir>/principles.md` changed a choice, name it in
 - Surgical edits. Touch only what the task needs. Re-ground against the source for files derived from upstream.
 - Port a shared-primitive improvement to every consumer and verify each.
 - The repo's own rules (`AGENTS.md`, `CLAUDE.md`) on commits, pushes and branches override the next line.
-- On your own worktree or branch, commit liberally, in small ordered commits with Conventional Commits subjects. Commit a failing test or repro before the fix when the brief is a bug fix. In the user's checkout (the orchestrator working inline, or a delegate not in its own worktree), never commit unless the user asked. Leave the changes uncommitted, and keep the test-before-fix order in the report instead. Never push, unless the brief says to.
+- On your own worktree or branch, commit liberally, in small ordered commits with Conventional Commits subjects. Commit a failing test or repro before the fix when the brief is a bug fix. In the user's checkout (the orchestrator working inline, or a writer not in its own worktree), never commit unless the user asked. Leave the changes uncommitted, and keep the test-before-fix order in the report instead. Never push, unless the brief says to.
 
 ## Comments
 

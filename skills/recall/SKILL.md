@@ -12,7 +12,7 @@ Do not edit any files.
 
 ## Procedure
 
-1. **Locate sources (via a read-only `explorer` subagent).** Delegate the search so raw transcripts never bloat the orchestrator's context window:
+1. **Locate sources (via a read-only `reader` subagent).** Delegate the search so raw transcripts never bloat the orchestrator's context window:
    - Check repo-local `.bottega/` artifacts first (`handoff.md`, `followups.md`, `plans/*/spec.md`, `plans/*/PLAN.md`, `proofs.tsv`).
    - Locate recent session transcripts for this repo in the transcripts your harness file names (`../maestro/harness/<harness>.md`, **Paths**; this workspace only), filtered to the requested topic, subsystem, or recent timeframe.
    - If no topic was given, summarize the most recent 2–3 sessions for this repo.

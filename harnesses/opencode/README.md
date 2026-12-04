@@ -12,4 +12,4 @@ Vercel's `skills` CLI installs all 20 skills into `~/.config/opencode/skills/`. 
 
 ## Subagents
 
-Roles and tiers are in the router's **Subagents** table ([`skills/maestro/SKILL.md`](../../skills/maestro/SKILL.md#subagents)); this harness's models, spawn fields and paths are in [`skills/maestro/harness/opencode.md`](../../skills/maestro/harness/opencode.md).
+Roles and their model slots are in the router's **Subagents** table ([`skills/maestro/SKILL.md`](../../skills/maestro/SKILL.md#subagents)); this harness's models, spawn fields and paths are in [`skills/maestro/harness/opencode.md`](../../skills/maestro/harness/opencode.md).

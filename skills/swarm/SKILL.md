@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: "Fan out N parallel workers, drain them, and return one report; also the high-risk verifier swarm for a large diff. Adapted from pstack's swarm. Use for /swarm, 'swarm this', parallel coverage, races, or a high-risk review of a large diff."
+description: "Fan out N parallel workers, drain them, and return one report; also the high-risk checking swarm for a large diff. Adapted from pstack's swarm. Use for /swarm, 'swarm this', parallel coverage, races, or a high-risk review of a large diff."
 disable-model-invocation: true
 ---
 
@@ -44,16 +44,16 @@ Return one consolidated in-chat report with a result table, issue one-liners, ga
 
 Adapted from pstack's `swarm` (MIT, see LICENSE). Every bottega fan-out of more than one worker follows this file. These rules take precedence where they differ:
 
-- **Where it runs.** The high-risk review of a large diff (**Verifier swarm** below), the optional pre-merge swarm in `/ship full`, `/triage`'s parallel investigation, `/maintain-verification-skill`'s source wave, and a wide blast-radius check (`../blast-radius/SKILL.md`).
+- **Where it runs.** The high-risk review of a large diff (**Checking swarm** below), the optional pre-merge swarm in `/ship full`, `/triage`'s parallel investigation, `/maintain-verification-skill`'s source wave, and a wide blast-radius check (`../blast-radius/SKILL.md`).
 - **Todo list:** put the four phases in the todo list.
-- **Worker model:** the role's line in the user's model file (`../setup-bottega/SKILL.md`), else its default in the router's **Subagents** table (`../maestro/SKILL.md`): `explorer` for read-only slices, `verifier` for checks and repros.
-- **Spawning:** read-only workers are explorers, told not to edit files; workers that write or run repros are delegates in their own worktrees, in the background (harness file).
+- **Worker model:** the role's slot (router **Subagents**, `../maestro/SKILL.md`): `explore` for slices that only read, `check` for checks and repros.
+- **Spawning:** every worker is a reader, told never to edit the change. Exploring readers only read; checking readers that write repros run in their own worktrees, in the background (harness file).
 - **Ask first** before spawning more than 3 workers, unless a full-autonomy grant covers it (router **Subagents**).
 - **Results** that prove a defect go to `../review/SKILL.md` **Verify findings** before anything is fixed. A gap is never a pass.
 
-## Verifier swarm (large high-risk diff, or opted-in `/ship full`)
+## Checking swarm (large high-risk diff, or opted-in `/ship full`)
 
-For a high-risk diff that isn't small (`../review/SKILL.md`, **High-risk split**), or when the user opts into it on `/ship full`, run a coverage swarm (this skill) of 3 `verifier` workers (1 to 4 on request), one per slice:
+For a high-risk diff that isn't small (`../review/SKILL.md`, **High-risk split**), or when the user opts into it on `/ship full`, run a coverage swarm (this skill) of 3 checking readers (1 to 4 on request), one per slice:
 
 1. **Regression:** drive existing features end to end through the project's `verify-<app>` skill, or its integration suite, to catch breakage outside the diff.
 2. **Edge cases:** run the **Adversarial brief** below.
